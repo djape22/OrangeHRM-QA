@@ -1,0 +1,20 @@
+#.gitignore sluzi da poverljive i privremene fajlove pre nego sto kasnije ukljucimo git i github.
+# Lokalne lozinke i podešavanja
+.env
+
+# Rezervne kopije i ključevi
+backups/
+*.sql
+*.ohrm
+
+# Visual Studio i .NET
+.vs/
+**/bin/
+**/obj/
+
+# Rezultati automatizovanih testova
+TestResults/
+test-results/
+playwright-report/
+*.trx
+*.log

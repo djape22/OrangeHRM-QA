@@ -1,0 +1,31 @@
+name: orangehrm-qa
+
+services:
+  database:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: ${ORANGEHRM_DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: orangehrm
+      MARIADB_USER: orangehrm
+      MARIADB_PASSWORD: ${ORANGEHRM_DB_PASSWORD}
+    volumes:
+      - orangehrm-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  application:
+    image: orangehrm/orangehrm:5.9
+    ports:
+      - "8080:80"
+    volumes:
+      - orangehrm-app-data:/var/www/html
+    depends_on:
+      database:
+        condition: service_healthy
+
+volumes:
+  orangehrm-db-data:
+  orangehrm-app-data:
