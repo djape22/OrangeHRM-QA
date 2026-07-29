@@ -78,3 +78,18 @@ git diff --cached --stat
 git commit -m "kratak opis promene"
 git status --short
 ```
+## Povezivanje lokalnog projekta sa GitHub repozitorijumom
+
+Ove komande se koriste samo prilikom prvog povezivanja:
+
+```powershell
+git remote add origin https://github.com/djape22/OrangeHRM-QA.git
+git remote -v
+git push -u origin main
+```
+
+Za svako naredno slanje dovoljno je:
+
+```powershell
+git push
+```
