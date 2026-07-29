@@ -55,8 +55,26 @@
    dotnet build
    dotnet test
 
-## Da mozemo bezbedno da pripremamo fajlove za git commit. Da slucajno nema medju fajlovima npr .env
+## Provera fajlova pre Git commita
 
+Ove komande samo prikazuju stanje i pomažu da proverimo da među fajlovima nema `.env`, lozinki ili nepotrebnih rezultata.
+
+```powershell
 git status --short
 git status --short --untracked-files=all
+```
 
+## Priprema fajlova za Git commit
+
+```powershell
+git add .env.example docs automation evidence
+git status --short
+git diff --cached --stat
+```
+
+## Čuvanje promena u Git istoriji
+
+```powershell
+git commit -m "kratak opis promene"
+git status --short
+```
