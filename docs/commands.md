@@ -1,22 +1,62 @@
 ## Git komande
 
-Pravljenje lokalnog Git repozitorijuma:
+#Pravljenje lokalnog Git repozitorijuma:
 
 ```powershell
    git init
 
-Prikaz promena:
+#Prikaz promena:
 
    git status --short
 
-Priprema fajlova za čuvanje:
+#Priprema fajlova za čuvanje:
 
    git add naziv-fajla
 
-Čuvanje pripremljene verzije projekta:
+#Čuvanje pripremljene verzije projekta:
 
    git commit -m "opis promene"
 
-Provera da li Git ignoriše .env:
+#Provera da li Git ignoriše .env:
 
    git check-ignore -v .env
+
+### Pokretanje testnog okruženja
+   docker compose up -d
+   docker compose ps
+
+# Otvaranje aplikacije
+   Start-Process http://localhost:8080
+
+# Zaustavljanje bez brisanja podataka
+   docker compose stop
+
+## Provera .NET okruženja
+
+   dotnet --version  
+
+## Inicijalno kreiranje C# test projekta — pokreće se samo jednom
+
+   cd automation
+   dotnet new nunit -n OrangeHRM.Automation -f net10.0
+
+## Instalacija Playwright paketa — samo jednom
+
+   cd C:\Users\predr\OrangeHRM-QA\automation\OrangeHRM.Automation
+   dotnet add package Microsoft.Playwright.NUnit
+   dotnet build
+
+## Instalacija Chromium browsera — prvi put i posle ažuriranja Playwrighta
+
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\bin\Debug\net10.0\playwright.ps1 install chromium
+
+## Pokretanje automatizovanih testova
+
+   dotnet build
+   dotnet test
+
+## Da mozemo bezbedno da pripremamo fajlove za git commit. Da slucajno nema medju fajlovima npr .env
+
+git status --short
+git status --short --untracked-files=all
+
