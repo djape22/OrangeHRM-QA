@@ -93,3 +93,19 @@ Za svako naredno slanje dovoljno je:
 ```powershell
 git push
 ```
+
+## DotNetEnv i pokretanje C# testova
+
+Jednokratno dodavanje biblioteke za učitavanje lokalnog `.env` fajla:
+
+```powershell
+cd C:\Users\predr\OrangeHRM-QA\automation\OrangeHRM.Automation
+dotnet package add DotNetEnv
+dotnet build
+```
+
+Pokretanje svih automatizovanih testova iz terminala:
+
+```powershell
+dotnet test
+```

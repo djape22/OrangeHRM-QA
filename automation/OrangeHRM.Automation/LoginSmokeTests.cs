@@ -1,5 +1,6 @@
 ﻿using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
+using OrangeHRM.Automation.Configuration;
 using OrangeHRM.Automation.Pages;
 
 namespace OrangeHRM.Automation;
@@ -7,6 +8,7 @@ namespace OrangeHRM.Automation;
 [TestFixture]
 public class LoginSmokeTests : PageTest
 {
+    // Proverava da login stranica sadrži osnovne elemente.
     [Test]
     public async Task TC_AUTH_SMOKE_001_LoginPageIsDisplayed()
     {
@@ -14,11 +16,18 @@ public class LoginSmokeTests : PageTest
 
         await loginPage.OpenAsync();
 
-        await Expect(loginPage.UsernameInput).ToBeVisibleAsync();
-        await Expect(loginPage.PasswordInput).ToBeVisibleAsync();
-        await Expect(loginPage.LoginButton).ToBeVisibleAsync();
+        await Expect(loginPage.UsernameInput)
+            .ToBeVisibleAsync();
+
+        await Expect(loginPage.PasswordInput)
+            .ToBeVisibleAsync();
+
+        await Expect(loginPage.LoginButton)
+            .ToBeVisibleAsync();
     }
-    [Test]/*Koristimo namerno pogresnu testnu lozinku*/
+
+    // Koristi namerno pogrešnu lozinku.
+    [Test]
     public async Task TC_AUTH_002_InvalidPasswordShowsGenericError()
     {
         var loginPage = new LoginPage(Page);
@@ -30,9 +39,64 @@ public class LoginSmokeTests : PageTest
             "DefinitelyWrongPassword_123!"
         );
 
-        await Expect(
-            loginPage.InvalidCredentialsMessage
-        ).ToBeVisibleAsync();
+        await Expect(loginPage.InvalidCredentialsMessage)
+            .ToBeVisibleAsync();
+    }
+
+    // Pravi kredencijali se bezbedno čitaju iz lokalnog .env fajla.
+    [Test]
+    public async Task TC_AUTH_001_ValidCredentialsOpenDashboard()
+    {
+        var loginPage = new LoginPage(Page);
+        var dashboardPage = new DashboardPage(Page);
+
+        await loginPage.OpenAsync();
+
+        await loginPage.LoginAsync(
+            TestSettings.AdminUsername,
+            TestSettings.AdminPassword
+        );
+
+        await Expect(dashboardPage.DashboardHeading)
+            .ToBeVisibleAsync();
+    }
+    // Nepostojeći korisnik dobija istu generičku poruku.
+    [Test]
+    public async Task TC_AUTH_003_UnknownUsernameShowsGenericError()
+    {
+        var loginPage = new LoginPage(Page);
+
+        await loginPage.OpenAsync();
+
+        await loginPage.LoginAsync(
+            "user_that_does_not_exist_qa",
+            "DefinitelyWrongPassword_123!"
+        );
+
+        await Expect(loginPage.InvalidCredentialsMessage)
+            .ToBeVisibleAsync();
+    }
+    // Provera Logouta
+    [Test]
+    public async Task TC_AUTH_LOGOUT_001_LogoutReturnsToLoginPage()
+    {
+        var loginPage = new LoginPage(Page);
+        var dashboardPage = new DashboardPage(Page);
+
+        await loginPage.OpenAsync();
+
+        await loginPage.LoginAsync(
+            TestSettings.AdminUsername,
+            TestSettings.AdminPassword
+        );
+
+        await Expect(dashboardPage.DashboardHeading)
+            .ToBeVisibleAsync();
+
+        await dashboardPage.LogoutAsync();
+
+        await Expect(loginPage.LoginButton)
+            .ToBeVisibleAsync();
     }
 }
 

@@ -1,4 +1,5 @@
-﻿using Microsoft.Playwright;
+﻿using OrangeHRM.Automation.Configuration;
+using Microsoft.Playwright;
 
 namespace OrangeHRM.Automation.Pages;
 
@@ -6,8 +7,8 @@ public class LoginPage
 {
     private readonly IPage _page;
 
-    public const string LoginUrl =
-        "http://localhost:8080/web/index.php/auth/login";
+    public static string LoginUrl =>
+     $"{TestSettings.BaseUrl.TrimEnd('/')}/web/index.php/auth/login"; //Ovde se URL uspesno cita iz .env fajla
 
     public LoginPage(IPage page)
     {
