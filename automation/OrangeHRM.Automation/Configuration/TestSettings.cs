@@ -19,6 +19,9 @@ public static class TestSettings
     public static string AdminPassword =>
         GetRequired("ORANGEHRM_ADMIN_PASSWORD");
 
+    public static string TestEmployeeName =>
+    GetRequired("ORANGEHRM_TEST_EMPLOYEE_NAME");
+
     private static string GetRequired(string variableName)
     {
         var value =
