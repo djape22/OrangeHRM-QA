@@ -54,7 +54,7 @@ public class AdminTests : PageTest
     }
 
     [Test]
-    public async Task TC_ADMIN_CREATE_FORM_001_AddUserFormAllowsRoleSelection()
+    public async Task TC_ADMIN_CREATE_FORM_001_AddUserFormAcceptsRequiredSelections()
     {
         var adminPage = await LoginAndOpenAdminAsync();
 
@@ -62,6 +62,25 @@ public class AdminTests : PageTest
 
         await Expect(adminPage.AddUserHeading)
             .ToBeVisibleAsync();
-    }
 
+        await adminPage.SelectUserRoleAsync("ESS");
+
+        await Expect(adminPage.UserRoleDropdown)
+            .ToContainTextAsync("ESS");
+
+        await adminPage.SelectEmployeeAsync(
+            TestSettings.TestEmployeeName
+        );
+        await Expect(adminPage.EmployeeNameInput)
+            .ToHaveValueAsync(TestSettings.TestEmployeeName);
+        await adminPage.SelectStatusAsync("Enabled");
+
+        await Expect(adminPage.StatusDropdown)
+            .ToContainTextAsync("Enabled");
+    }
 }
+/*adminPage.EmployeeNameInput — pronalazi polje Employee Name.
+          Expect(...) — govori da želimo nešto da proverimo.
+          ToHaveValueAsync(...) — proverava sadržaj polja.
+          TestSettings.TestEmployeeName — očekivana vrednost iz .env.
+          await — čeka da OrangeHRM završi izbor zaposlenog.*/

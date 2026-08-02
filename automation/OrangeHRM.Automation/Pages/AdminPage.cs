@@ -77,8 +77,18 @@ public class AdminPage
      zadržava grupu koja sadrži tekst User Role;
      unutar nje pronalazi OrangeHRM padajuću listu .oxd-select-text.*/
     public ILocator UserRoleDropdown =>
-        _page.Locator("oxd-input-group")
-        .Filter(new() { HasText = "User Role" })
+     _page.Locator(".oxd-input-group")
+         .Filter(new() { HasText = "User Role" })
+         .Locator(".oxd-select-text");
+
+    public ILocator EmployeeNameInput =>
+        _page.Locator(".oxd-input-group")
+        .Filter(new() { HasText = "Employee Name" })
+        .Locator("input");
+
+    public ILocator StatusDropdown =>
+    _page.Locator(".oxd-input-group")
+        .Filter(new() { HasText = "Status" })
         .Locator(".oxd-select-text");
 
     //Sada dodajemo metodu koja bira vrednost iz User Role liste
@@ -89,6 +99,26 @@ public class AdminPage
         await _page.GetByRole(
             AriaRole.Option,
             new() { Name = userRole, Exact = true }
+        ).ClickAsync();
+    }
+
+    public async Task SelectEmployeeAsync(string employeeName)
+    {
+        await EmployeeNameInput.FillAsync(employeeName);
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = employeeName }
+            ).ClickAsync();
+    }
+
+    public async Task SelectStatusAsync(string status)
+    {
+        await StatusDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = status, Exact = true }
         ).ClickAsync();
     }
 }
