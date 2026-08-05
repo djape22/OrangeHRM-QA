@@ -1,5 +1,5 @@
 ﻿using Microsoft.Playwright;
-using Microsoft.Playwright.NUnit;
+using Microsoft.Playwright.NUnit; /// PageTest: pokretanje Playwright browsera;novu stranicu/karticu za test;svojstvo Page;pripremu i zatvaranje browsera;povezivanje sa NUnit testovima.
 using NUnit.Framework;
 using OrangeHRM.Automation.Configuration;
 using OrangeHRM.Automation.Pages;
@@ -54,9 +54,13 @@ public class AdminTests : PageTest
     }
 
     [Test]
-    public async Task TC_ADMIN_CREATE_FORM_001_AddUserFormAcceptsRequiredSelections()
+    public async Task TC_ADMIN_CREATE_001_CreateSystemUser()
     {
         var adminPage = await LoginAndOpenAdminAsync();
+
+        var testUsername = $"qa.auto.{DateTime.UtcNow:yyyyMMddHHmmss}";
+
+        var testPassword = $"Qa!{Guid.NewGuid():N}"; ///Guid.NewGuid() svaki put pravi novu nasumičnu vrednost. Lozinka postoji samo tokom testa i ne čuva se u C# kodu ili GitHubu.
 
         await adminPage.OpenAddUserFormAsync();
 
@@ -69,14 +73,46 @@ public class AdminTests : PageTest
             .ToContainTextAsync("ESS");
 
         await adminPage.SelectEmployeeAsync(
-            TestSettings.TestEmployeeName
-        );
+            TestSettings.TestEmployeeName);
+
         await Expect(adminPage.EmployeeNameInput)
             .ToHaveValueAsync(TestSettings.TestEmployeeName);
+
         await adminPage.SelectStatusAsync("Enabled");
 
         await Expect(adminPage.StatusDropdown)
             .ToContainTextAsync("Enabled");
+
+        await adminPage.FillUsernameAsync(testUsername);
+
+        await Expect(adminPage.UsernameInput)
+            .ToHaveValueAsync(testUsername);
+
+        await adminPage.FillPasswordsAsync(testPassword);
+
+        await Expect(adminPage.PasswordInput)
+            .ToHaveValueAsync(testPassword);
+
+        await Expect(adminPage.ConfirmPasswordInput)
+            .ToHaveValueAsync(testPassword);
+
+        await adminPage.SaveUserAsync();
+
+        await Expect(adminPage.SuccessfullySavedMessage)
+            .ToBeVisibleAsync();
+
+        await adminPage.SearchByUsernameAsync(testUsername);
+
+        await Expect(adminPage.UserRow(testUsername))
+            .ToBeVisibleAsync();
+
+        await adminPage.DeleteUserAsync(testUsername);
+
+        await Expect(adminPage.SuccessfullyDeletedMessage)
+            .ToBeVisibleAsync();
+
+        await Expect(adminPage.UserRow(testUsername))
+            .ToHaveCountAsync(0);   ///proverava da više ne postoji nijedan red sa tim username-om.
     }
 }
 /*adminPage.EmployeeNameInput — pronalazi polje Employee Name.

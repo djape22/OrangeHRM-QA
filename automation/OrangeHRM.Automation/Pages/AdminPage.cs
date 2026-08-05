@@ -1,14 +1,12 @@
-﻿
-/* <summary>
-Page Object Model za Admin/User Management stranicu.
-Sadrži lokatore elemenata i radnje koje se mogu izvršiti
-nad korisnicima, bez samih testnih provera.
-</summary> */
-
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 
 namespace OrangeHRM.Automation.Pages;
 
+/// <summary>
+/// Page Object Model za Admin/User Management stranicu.
+/// Sadrži lokatore elemenata i radnje nad sistemskim korisnicima,
+/// bez testnih provera.
+/// </summary>
 public class AdminPage
 {
     private readonly IPage _page;
@@ -17,6 +15,10 @@ public class AdminPage
     {
         _page = page;
     }
+
+    #region Locators
+
+    // Navigacija
 
     public ILocator AdminMenu =>
         _page.GetByRole(
@@ -30,10 +32,18 @@ public class AdminPage
             new() { Name = "System Users" }
         );
 
+    public ILocator AddButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Add" }
+        );
+
+    // Pretraga i tabela korisnika
+
     public ILocator UsernameInput =>
         _page.Locator(".oxd-input-group")
-        .Filter(new() { HasText = "Username" })
-        .Locator("input");
+            .Filter(new() { HasText = "Username" })
+            .Locator("input");
 
     public ILocator SearchButton =>
         _page.GetByRole(
@@ -41,26 +51,76 @@ public class AdminPage
             new() { Name = "Search", Exact = true }
         );
 
+    // Metoda-lokator jer svaki put prima drugi username.
+    public ILocator UserRow(string username) =>
+        _page.Locator(".oxd-table-card")
+            .Filter(new() { HasText = username });
+
+    // Add User forma
+
     public ILocator AddUserHeading =>
         _page.GetByRole(
             AriaRole.Heading,
-            new() { Name = "Add User" });
+            new() { Name = "Add User" }
+        );
 
-    //UserRow je metoda jer svaki put možemo proslediti drugo korisničko ime.
-    public ILocator UserRow(string username) =>
-        _page.Locator(".oxd-table-card")
-        .Filter(new() { HasText = username });
+    public ILocator UserRoleDropdown =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "User Role" })
+            .Locator(".oxd-select-text");
 
-    public async Task SearchByUsernameAsync(string username)
-    {
-        await UsernameInput.FillAsync(username);
-        await SearchButton.ClickAsync();
-    }
+    public ILocator EmployeeNameInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Employee Name" })
+            .Locator("input");
 
-    public ILocator AddButton =>
+    public ILocator StatusDropdown =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Status" })
+            .Locator(".oxd-select-text");
+
+    // Nth(0) bira Password, a Nth(1) Confirm Password.
+    public ILocator PasswordInput =>
+        _page.Locator("input[type='password']").Nth(0);
+
+    public ILocator ConfirmPasswordInput =>
+        _page.Locator("input[type='password']").Nth(1);
+
+    public ILocator SaveButton =>
         _page.GetByRole(
             AriaRole.Button,
-            new() { Name = "Add"});
+            new() { Name = "Save", Exact = true }
+        );
+
+    // Poruke i brisanje
+
+    public ILocator SuccessfullySavedMessage =>
+        _page.GetByText(
+            "Successfully Saved",
+            new() { Exact = true }
+        );
+
+    public ILocator DeleteButtonForUser(string username) =>
+        UserRow(username)
+            .Locator("button:has(i.bi-trash)");
+
+    public ILocator ConfirmDeleteButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Yes, Delete" }
+        );
+
+    public ILocator SuccessfullyDeletedMessage =>
+        _page.GetByText(
+            "Successfully Deleted",
+            new() { Exact = true }
+        );
+
+    #endregion
+
+    #region Actions
+
+    // Navigacija
 
     public async Task OpenAsync()
     {
@@ -72,26 +132,16 @@ public class AdminPage
         await AddButton.ClickAsync();
     }
 
+    // Pretraga
 
-    /*pronalazi sve grupe polja;
-     zadržava grupu koja sadrži tekst User Role;
-     unutar nje pronalazi OrangeHRM padajuću listu .oxd-select-text.*/
-    public ILocator UserRoleDropdown =>
-     _page.Locator(".oxd-input-group")
-         .Filter(new() { HasText = "User Role" })
-         .Locator(".oxd-select-text");
+    public async Task SearchByUsernameAsync(string username)
+    {
+        await UsernameInput.FillAsync(username);
+        await SearchButton.ClickAsync();
+    }
 
-    public ILocator EmployeeNameInput =>
-        _page.Locator(".oxd-input-group")
-        .Filter(new() { HasText = "Employee Name" })
-        .Locator("input");
+    // Popunjavanje Add User forme
 
-    public ILocator StatusDropdown =>
-    _page.Locator(".oxd-input-group")
-        .Filter(new() { HasText = "Status" })
-        .Locator(".oxd-select-text");
-
-    //Sada dodajemo metodu koja bira vrednost iz User Role liste
     public async Task SelectUserRoleAsync(string userRole)
     {
         await UserRoleDropdown.ClickAsync();
@@ -109,7 +159,7 @@ public class AdminPage
         await _page.GetByRole(
             AriaRole.Option,
             new() { Name = employeeName }
-            ).ClickAsync();
+        ).ClickAsync();
     }
 
     public async Task SelectStatusAsync(string status)
@@ -121,8 +171,30 @@ public class AdminPage
             new() { Name = status, Exact = true }
         ).ClickAsync();
     }
-}
 
-/*PageTest daje Page → AdminPage čuva Page u _page
-→ AdminMenu pronalazi link → OpenAsync klikće link
-→ test proverava System Users naslov*/
+    public async Task FillUsernameAsync(string username)
+    {
+        await UsernameInput.FillAsync(username);
+    }
+
+    public async Task FillPasswordsAsync(string password)
+    {
+        await PasswordInput.FillAsync(password);
+        await ConfirmPasswordInput.FillAsync(password);
+    }
+
+    // Čuvanje i brisanje
+
+    public async Task SaveUserAsync()
+    {
+        await SaveButton.ClickAsync();
+    }
+
+    public async Task DeleteUserAsync(string username)
+    {
+        await DeleteButtonForUser(username).ClickAsync();
+        await ConfirmDeleteButton.ClickAsync();
+    }
+
+    #endregion
+}
