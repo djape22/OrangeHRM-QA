@@ -114,6 +114,61 @@ public class AdminTests : PageTest
         await Expect(adminPage.UserRow(testUsername))
             .ToHaveCountAsync(0);   ///proverava da više ne postoji nijedan red sa tim username-om.
     }
+
+    [Test]
+    public async Task TC_ADMIN_UPDATE_001_DisableSystemUser()
+    {
+        var adminPage = await LoginAndOpenAdminAsync();
+
+        var testUsername =
+            $"qa.auto.update.{DateTime.UtcNow:yyyyMMddHHmmss}";
+
+        var testPassword =
+            $"Qa!{Guid.NewGuid():N}";
+
+        // Kreiranje aktivnog korisnika
+        await adminPage.OpenAddUserFormAsync();
+        await adminPage.SelectUserRoleAsync("ESS");
+        await adminPage.SelectEmployeeAsync(
+            TestSettings.TestEmployeeName
+        );
+        await adminPage.SelectStatusAsync("Enabled");
+        await adminPage.FillUsernameAsync(testUsername);
+        await adminPage.FillPasswordsAsync(testPassword);
+        await adminPage.SaveUserAsync();
+
+        await Expect(adminPage.SuccessfullySavedMessage)
+            .ToBeVisibleAsync();
+
+        // Otvaranje korisnika za izmenu
+        await adminPage.SearchByUsernameAsync(testUsername);
+        await adminPage.OpenEditUserAsync(testUsername);
+
+        await Expect(adminPage.EditUserHeading)
+            .ToBeVisibleAsync();
+
+        // UPDATE: Enabled → Disabled
+        await adminPage.SelectStatusAsync("Disabled");
+        await adminPage.SaveUserAsync();
+
+        await Expect(adminPage.SystemUsersHeading)
+            .ToBeVisibleAsync(new() { Timeout = 10000 });
+
+        // Provera sačuvane izmene
+        await adminPage.SearchByUsernameAsync(testUsername);
+
+        await Expect(adminPage.UserRow(testUsername))
+            .ToContainTextAsync("Disabled");
+
+        // Čišćenje testnog korisnika
+        await adminPage.DeleteUserAsync(testUsername);
+
+        await Expect(adminPage.SuccessfullyDeletedMessage)
+            .ToBeVisibleAsync();
+
+        await Expect(adminPage.UserRow(testUsername))
+            .ToHaveCountAsync(0);
+    }
 }
 /*adminPage.EmployeeNameInput — pronalazi polje Employee Name.
           Expect(...) — govori da želimo nešto da proverimo.

@@ -116,7 +116,22 @@ public class AdminPage
             new() { Exact = true }
         );
 
+    public ILocator EditButtonForUser(string username) =>
+        UserRow(username)
+        .Locator("button:has(i.bi-pencil-fill)");//pronalaze olovku samo u redu traženog korisnika;
+
+    public ILocator EditUserHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Edit User" }
+        );
+
+    public ILocator SuccessfullyUpdatedMessage =>
+     _page.Locator(".oxd-toast-content")
+         .Filter(new() { HasText = "Successfully Updated" });
     #endregion
+
+
 
     #region Actions
 
@@ -181,6 +196,13 @@ public class AdminPage
     {
         await PasswordInput.FillAsync(password);
         await ConfirmPasswordInput.FillAsync(password);
+    }
+
+    //Update
+
+    public async Task OpenEditUserAsync(string username)
+    {
+        await EditButtonForUser(username).ClickAsync();
     }
 
     // Čuvanje i brisanje
