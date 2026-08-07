@@ -169,6 +169,48 @@ public class AdminTests : PageTest
         await Expect(adminPage.UserRow(testUsername))
             .ToHaveCountAsync(0);
     }
+
+    [Test]
+    public async Task TC_ADMIN_DELETE_001_DeleteSystemUser()
+    {
+        var adminPage = await LoginAndOpenAdminAsync();
+
+        var testUsername =
+            $"qa.auto.delete.{DateTime.UtcNow:yyyyMMddHHmmss}";
+
+        var testPassword =
+            $"Qa!{Guid.NewGuid():N}";
+
+        // Priprema: kreiranje privremenog korisnika
+        await adminPage.OpenAddUserFormAsync();
+        await adminPage.SelectUserRoleAsync("ESS");
+        await adminPage.SelectEmployeeAsync(
+            TestSettings.TestEmployeeName
+        );
+        await adminPage.SelectStatusAsync("Enabled");
+        await adminPage.FillUsernameAsync(testUsername);
+        await adminPage.FillPasswordsAsync(testPassword);
+        await adminPage.SaveUserAsync();
+
+        await Expect(adminPage.SuccessfullySavedMessage)
+            .ToBeVisibleAsync();
+
+        // Provera da korisnik postoji
+        await adminPage.SearchByUsernameAsync(testUsername);
+
+        await Expect(adminPage.UserRow(testUsername))
+            .ToBeVisibleAsync();
+
+        // DELETE
+        await adminPage.DeleteUserAsync(testUsername);
+
+        await Expect(adminPage.SuccessfullyDeletedMessage)
+            .ToBeVisibleAsync();
+
+        // Provera da korisnik više ne postoji
+        await Expect(adminPage.UserRow(testUsername))
+            .ToHaveCountAsync(0);
+    }
 }
 /*adminPage.EmployeeNameInput — pronalazi polje Employee Name.
           Expect(...) — govori da želimo nešto da proverimo.
