@@ -109,3 +109,41 @@ Pokretanje svih automatizovanih testova iz terminala:
 ```powershell
 dotnet test
 ```
+
+## Vraćanje jednog fajla na poslednju Git verziju
+
+Komanda odbacuje lokalne izmene samo u navedenom fajlu i vraća njegov sadržaj iz poslednjeg commit-a:
+
+```powershell
+git restore --source=HEAD -- docs/commands.md
+```
+
+## Kreiranje foldera za rezultate automatizovanih testova
+
+```powershell
+New-Item -ItemType Directory -Force -Path .\evidence\test-results
+```
+
+## Pokretanje svih automatizovanih testova
+
+```powershell
+dotnet test .\automation\OrangeHRM.Automation\OrangeHRM.Automation.csproj
+```
+
+## Pokretanje samo Admin testova
+
+```powershell
+dotnet test .\automation\OrangeHRM.Automation\OrangeHRM.Automation.csproj --filter "FullyQualifiedName~AdminTests"
+```
+
+## Kreiranje TRX izveštaja za Admin testove
+
+```powershell
+dotnet test .\automation\OrangeHRM.Automation\OrangeHRM.Automation.csproj --filter "FullyQualifiedName~AdminTests" --logger "trx;LogFileName=AdminTests_2026-08-07.trx" --results-directory .\evidence\test-results
+```
+
+## Prikaz sačuvanih rezultata testiranja
+
+```powershell
+Get-ChildItem .\evidence\test-results
+```
