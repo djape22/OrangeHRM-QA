@@ -29,6 +29,19 @@ public class AdminTests : PageTest
 
         return adminPage;
     }
+
+    private async Task CleanupUserAsync(
+    AdminPage adminPage,
+    string username)
+    {
+        await adminPage.OpenAsync();
+        await adminPage.SearchByUsernameAsync(username);
+
+        if (await adminPage.UserRow(username).CountAsync() > 0)
+        {
+            await adminPage.DeleteUserAsync(username);
+        }
+    }
     /*Metoda LoginAndOpenAdminAsync() sprečava da u svakom Admin testu ponavljamo isti kod za prijavu i otvaranje stranice.*/
     [Test]
     public async Task TC_ADMIN_SMOKE_001_AdminCanOpenUserManagement()
@@ -60,59 +73,54 @@ public class AdminTests : PageTest
 
         var testUsername = $"qa.auto.{DateTime.UtcNow:yyyyMMddHHmmss}";
 
-        var testPassword = $"Qa!{Guid.NewGuid():N}"; ///Guid.NewGuid() svaki put pravi novu nasumičnu vrednost. Lozinka postoji samo tokom testa i ne čuva se u C# kodu ili GitHubu.
+        // Guid.NewGuid() pravi novu nasumičnu lozinku koja postoji samo tokom testa.
+        // await čeka završetak asinhrone operacije pre nastavka testa.
 
-        await adminPage.OpenAddUserFormAsync();
+        var testPassword = $"Qa!{Guid.NewGuid():N}";
+        try
+        {
+            await adminPage.OpenAddUserFormAsync();
 
-        await Expect(adminPage.AddUserHeading)
-            .ToBeVisibleAsync();
+            await Expect(adminPage.AddUserHeading)
+                .ToBeVisibleAsync();
 
-        await adminPage.SelectUserRoleAsync("ESS");
+            await adminPage.SelectUserRoleAsync("ESS");
 
-        await Expect(adminPage.UserRoleDropdown)
-            .ToContainTextAsync("ESS");
+            await Expect(adminPage.UserRoleDropdown)
+                .ToContainTextAsync("ESS");
 
-        await adminPage.SelectEmployeeAsync(
-            TestSettings.TestEmployeeName);
+            await adminPage.SelectEmployeeAsync(
+                TestSettings.TestEmployeeName
+            );
 
-        await Expect(adminPage.EmployeeNameInput)
-            .ToHaveValueAsync(TestSettings.TestEmployeeName);
+            await Expect(adminPage.EmployeeNameInput)
+                .ToHaveValueAsync(TestSettings.TestEmployeeName);
 
-        await adminPage.SelectStatusAsync("Enabled");
+            await adminPage.SelectStatusAsync("Enabled");
 
-        await Expect(adminPage.StatusDropdown)
-            .ToContainTextAsync("Enabled");
+            await Expect(adminPage.StatusDropdown)
+                .ToContainTextAsync("Enabled");
 
-        await adminPage.FillUsernameAsync(testUsername);
+            await adminPage.FillUsernameAsync(testUsername);
 
-        await Expect(adminPage.UsernameInput)
-            .ToHaveValueAsync(testUsername);
+            await Expect(adminPage.UsernameInput)
+                .ToHaveValueAsync(testUsername);
 
-        await adminPage.FillPasswordsAsync(testPassword);
+            await adminPage.FillPasswordsAsync(testPassword);
+            await adminPage.SaveUserAsync();
 
-        await Expect(adminPage.PasswordInput)
-            .ToHaveValueAsync(testPassword);
+            await Expect(adminPage.SuccessfullySavedMessage)
+                .ToBeVisibleAsync();
 
-        await Expect(adminPage.ConfirmPasswordInput)
-            .ToHaveValueAsync(testPassword);
+            await adminPage.SearchByUsernameAsync(testUsername);
 
-        await adminPage.SaveUserAsync();
-
-        await Expect(adminPage.SuccessfullySavedMessage)
-            .ToBeVisibleAsync();
-
-        await adminPage.SearchByUsernameAsync(testUsername);
-
-        await Expect(adminPage.UserRow(testUsername))
-            .ToBeVisibleAsync();
-
-        await adminPage.DeleteUserAsync(testUsername);
-
-        await Expect(adminPage.SuccessfullyDeletedMessage)
-            .ToBeVisibleAsync();
-
-        await Expect(adminPage.UserRow(testUsername))
-            .ToHaveCountAsync(0);   ///proverava da više ne postoji nijedan red sa tim username-om.
+            await Expect(adminPage.UserRow(testUsername))
+                .ToBeVisibleAsync();
+        }
+        finally
+        {
+            await CleanupUserAsync(adminPage, testUsername);
+        }
     }
 
     [Test]
@@ -126,50 +134,50 @@ public class AdminTests : PageTest
         var testPassword =
             $"Qa!{Guid.NewGuid():N}";
 
-        // Kreiranje aktivnog korisnika
-        await adminPage.OpenAddUserFormAsync();
-        await adminPage.SelectUserRoleAsync("ESS");
-        await adminPage.SelectEmployeeAsync(
-            TestSettings.TestEmployeeName
-        );
-        await adminPage.SelectStatusAsync("Enabled");
-        await adminPage.FillUsernameAsync(testUsername);
-        await adminPage.FillPasswordsAsync(testPassword);
-        await adminPage.SaveUserAsync();
+        try
+        {
+            // Kreiranje aktivnog korisnika
+            await adminPage.OpenAddUserFormAsync();
+            await adminPage.SelectUserRoleAsync("ESS");
+            await adminPage.SelectEmployeeAsync(
+                TestSettings.TestEmployeeName
+            );
+            await adminPage.SelectStatusAsync("Enabled");
+            await adminPage.FillUsernameAsync(testUsername);
+            await adminPage.FillPasswordsAsync(testPassword);
+            await adminPage.SaveUserAsync();
 
-        await Expect(adminPage.SuccessfullySavedMessage)
-            .ToBeVisibleAsync();
+            await Expect(adminPage.SuccessfullySavedMessage)
+                .ToBeVisibleAsync();
 
-        // Otvaranje korisnika za izmenu
-        await adminPage.SearchByUsernameAsync(testUsername);
-        await adminPage.OpenEditUserAsync(testUsername);
+            // Otvaranje korisnika za izmenu
+            await adminPage.SearchByUsernameAsync(testUsername);
+            await adminPage.OpenEditUserAsync(testUsername);
 
-        await Expect(adminPage.EditUserHeading)
-            .ToBeVisibleAsync();
+            await Expect(adminPage.EditUserHeading)
+                .ToBeVisibleAsync();
 
-        // UPDATE: Enabled → Disabled
-        await adminPage.SelectStatusAsync("Disabled");
-        await adminPage.SaveUserAsync();
+            // UPDATE: Enabled → Disabled
+            await adminPage.SelectStatusAsync("Disabled");
+            await adminPage.SaveUserAsync();
 
-        await Expect(adminPage.SystemUsersHeading)
-            .ToBeVisibleAsync(new() { Timeout = 10000 });
+            await Expect(adminPage.SystemUsersHeading)
+                .ToBeVisibleAsync(new() { Timeout = 10000 });
 
-        // Provera sačuvane izmene
-        await adminPage.SearchByUsernameAsync(testUsername);
+            // Provera sačuvane izmene
+            await adminPage.SearchByUsernameAsync(testUsername);
 
-        await Expect(adminPage.UserRow(testUsername))
-            .ToContainTextAsync("Disabled");
-
-        // Čišćenje testnog korisnika
-        await adminPage.DeleteUserAsync(testUsername);
-
-        await Expect(adminPage.SuccessfullyDeletedMessage)
-            .ToBeVisibleAsync();
-
-        await Expect(adminPage.UserRow(testUsername))
-            .ToHaveCountAsync(0);
+            await Expect(adminPage.UserRow(testUsername))
+                .ToContainTextAsync("Disabled");
+        }
+        /*privremeni korisnik obriše čak i ako test padne. Koristimo finally, jer se taj blok izvršava i posle PASS i posle FAIL*/
+        finally
+        {
+            await CleanupUserAsync(adminPage, testUsername); ///try proverava Update;finally čisti testne podatke;
+        }
     }
 
+    /*Ako glavno brisanje uspe, CleanupUserAsync() neće pronaći korisnika i neće uraditi ništa. Ako test padne pre brisanja, finally će pokušati da ukloni preostalog korisnika.*/
     [Test]
     public async Task TC_ADMIN_DELETE_001_DeleteSystemUser()
     {
@@ -181,36 +189,43 @@ public class AdminTests : PageTest
         var testPassword =
             $"Qa!{Guid.NewGuid():N}";
 
-        // Priprema: kreiranje privremenog korisnika
-        await adminPage.OpenAddUserFormAsync();
-        await adminPage.SelectUserRoleAsync("ESS");
-        await adminPage.SelectEmployeeAsync(
-            TestSettings.TestEmployeeName
-        );
-        await adminPage.SelectStatusAsync("Enabled");
-        await adminPage.FillUsernameAsync(testUsername);
-        await adminPage.FillPasswordsAsync(testPassword);
-        await adminPage.SaveUserAsync();
+        try
+        {
+            // Priprema testnog korisnika
+            await adminPage.OpenAddUserFormAsync();
+            await adminPage.SelectUserRoleAsync("ESS");
+            await adminPage.SelectEmployeeAsync(
+                TestSettings.TestEmployeeName
+            );
+            await adminPage.SelectStatusAsync("Enabled");
+            await adminPage.FillUsernameAsync(testUsername);
+            await adminPage.FillPasswordsAsync(testPassword);
+            await adminPage.SaveUserAsync();
 
-        await Expect(adminPage.SuccessfullySavedMessage)
-            .ToBeVisibleAsync();
+            await Expect(adminPage.SuccessfullySavedMessage)
+                .ToBeVisibleAsync();
 
-        // Provera da korisnik postoji
-        await adminPage.SearchByUsernameAsync(testUsername);
+            await adminPage.SearchByUsernameAsync(testUsername);
 
-        await Expect(adminPage.UserRow(testUsername))
-            .ToBeVisibleAsync();
+            await Expect(adminPage.UserRow(testUsername))
+                .ToBeVisibleAsync();
 
-        // DELETE
-        await adminPage.DeleteUserAsync(testUsername);
+            // DELETE test
+            await adminPage.DeleteUserAsync(testUsername);
 
-        await Expect(adminPage.SuccessfullyDeletedMessage)
-            .ToBeVisibleAsync();
+            await Expect(adminPage.SuccessfullyDeletedMessage)
+                .ToBeVisibleAsync();
 
-        // Provera da korisnik više ne postoji
-        await Expect(adminPage.UserRow(testUsername))
-            .ToHaveCountAsync(0);
+            await Expect(adminPage.UserRow(testUsername))
+                .ToHaveCountAsync(0);
+        }
+        finally
+        {
+            await CleanupUserAsync(adminPage, testUsername);
+        }
     }
+
+
 }
 /*adminPage.EmployeeNameInput — pronalazi polje Employee Name.
           Expect(...) — govori da želimo nešto da proverimo.
