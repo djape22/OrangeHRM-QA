@@ -2,6 +2,8 @@
 
 namespace OrangeHRM.Automation.Pages;
 
+
+
 /// <summary>
 /// Page Object Model za PIM modul.
 /// Sadrži lokatore i akcije nad evidencijom zaposlenih.
@@ -29,6 +31,57 @@ public class PimPage
             new() { Name = "Employee Information" }
         );
 
+    public ILocator EmployeeNameInput =>
+        _page.Locator(".oxd-input-group")
+        .Filter(new() { HasText = "Employee Name" })
+        .Locator("input");
+
+    public ILocator SearchButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Search", Exact = true}
+        );
+
+    public ILocator EmployeeIdInput =>
+    _page.Locator(".oxd-input-group")
+        .Filter(new() { HasText = "Employee Id" })
+        .Locator("input");
+
+    public ILocator EmployeeRowById(string employeeId) =>
+    _page.Locator(".oxd-table-card")
+            .Filter(new() { HasText = employeeId });
+
+    public ILocator ResetButton =>
+    _page.GetByRole(
+        AriaRole.Button,
+        new() { Name = "Reset", Exact = true }
+    );
+
+    public ILocator EmploymentStatusDropdown =>
+    _page.Locator(".oxd-input-group")
+        .Filter(new() { HasText = "Employment Status" })
+        .Locator(".oxd-select-text");
+
+    public ILocator IncludeDropdown =>
+    _page.Locator(".oxd-input-group")
+        .Filter(new() { HasText = "Include" })
+        .Locator(".oxd-select-text");
+
+    /*firstAndMiddleName = QA Automation lastName = Employee*/
+    public ILocator EmployeeRow(string employeeName)
+    {
+        var lastSpace = employeeName.LastIndexOf(' ');
+
+        var firstAndMiddleName =
+            employeeName[..lastSpace];
+
+        var lastName =
+            employeeName[(lastSpace + 1)..];
+
+        return _page.Locator(".oxd-table-card")
+            .Filter(new() { HasText = firstAndMiddleName })
+            .Filter(new() { HasText = lastName });
+    }
     #endregion
 
     #region Actions
@@ -38,5 +91,61 @@ public class PimPage
         await PimMenu.ClickAsync();
     }
 
+    public async Task SearchByEmployeeNameAsync(string employeeName)
+    {
+        await EmployeeNameInput.FillAsync(employeeName);
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = employeeName }
+            ).ClickAsync();
+
+        await SearchButton.ClickAsync();
+    }
+
+    public async Task SearchByEmployeeIdAsync(string employeeId)
+    {
+        await EmployeeIdInput.FillAsync(employeeId);
+        await SearchButton.ClickAsync();
+    }
+
+    /// <summary>
+    /// Radimo test da Reset briše Employee ID filter i vraća listu zaposlenih
+    /// </summary>
+    /// <returns></returns>
+    public async Task ResetFiltersAsync()
+    {
+        await ResetButton.ClickAsync();
+    }
+
+    public async Task SelectEmploymentStatusAsync(
+    string employmentStatus)
+    {
+        await EmploymentStatusDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = employmentStatus, Exact = true }
+        ).ClickAsync();
+    }
+
+    public async Task SearchByEmploymentStatusAsync(
+     string employmentStatus)
+    {
+        await SelectEmploymentStatusAsync(employmentStatus);
+        await SearchButton.ClickAsync();
+    }
+
+    public async Task SearchByIncludeAsync(string includeValue)
+    {
+        await IncludeDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = includeValue, Exact = true }
+        ).ClickAsync();
+
+        await SearchButton.ClickAsync();
+    }
     #endregion
 }

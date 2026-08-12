@@ -22,6 +22,9 @@ public static class TestSettings
     public static string TestEmployeeName =>
     GetRequired("ORANGEHRM_TEST_EMPLOYEE_NAME");
 
+    public static string TestEmployeeId =>
+    GetRequired("ORANGEHRM_TEST_EMPLOYEE_ID");
+
     private static string GetRequired(string variableName)
     {
         var value =
@@ -37,6 +40,9 @@ public static class TestSettings
 
         return value;
     }
+
+    public static string TestEmploymentStatus =>
+    GetRequired("ORANGEHRM_TEST_EMPLOYMENT_STATUS");
 }
 //klasa koja bezbedno učitava te vrednosti iz .env fajla.
 /*traži .env kroz trenutni i roditeljske foldere;
