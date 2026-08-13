@@ -67,6 +67,21 @@ public class PimPage
         .Filter(new() { HasText = "Include" })
         .Locator(".oxd-select-text");
 
+    public ILocator SupervisorNameInput =>
+    _page.Locator(".oxd-input-group")
+        .Filter(new() { HasText = "Supervisor Name" })
+        .Locator("input");
+
+    public ILocator JobTitleDropdown =>
+    _page.Locator(".oxd-input-group")
+        .Filter(new() { HasText = "Job Title" })
+        .Locator(".oxd-select-text");
+
+    public ILocator SubUnitDropdown =>
+    _page.Locator(".oxd-input-group")
+        .Filter(new() { HasText = "Sub Unit" })
+        .Locator(".oxd-select-text");
+
     /*firstAndMiddleName = QA Automation lastName = Employee*/
     public ILocator EmployeeRow(string employeeName)
     {
@@ -146,6 +161,58 @@ public class PimPage
         ).ClickAsync();
 
         await SearchButton.ClickAsync();
+    }
+
+    public async Task SearchBySupervisorNameAsync(
+    string supervisorName)
+    {
+        await SupervisorNameInput.FillAsync(supervisorName);
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = supervisorName, Exact = true }
+        ).ClickAsync();
+
+        await SearchButton.ClickAsync();
+    }
+
+    public async Task SearchByJobTitleAsync(string jobTitle)
+    {
+        await JobTitleDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = jobTitle, Exact = true }
+        ).ClickAsync();
+
+        await SearchButton.ClickAsync();
+    }
+
+    public async Task SearchBySubUnitAsync(string subUnit)
+    {
+        await SelectSubUnitAsync(subUnit);
+        await SearchButton.ClickAsync();
+    }
+
+    //kombinovanu metodu kada su oba polja popunjena
+    public async Task SearchByStatusAndSubUnitAsync(
+    string employmentStatus,
+    string subUnit)
+    {
+        await SelectEmploymentStatusAsync(employmentStatus);
+        await SelectSubUnitAsync(subUnit);
+        await SearchButton.ClickAsync();
+    }
+
+    //prvo izdvajamo izbor Sub Unit-a od klika na Search.
+    public async Task SelectSubUnitAsync(string subUnit)
+    {
+        await SubUnitDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = subUnit, Exact = true }
+        ).ClickAsync();
     }
     #endregion
 }

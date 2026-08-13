@@ -22,8 +22,17 @@ public static class TestSettings
     public static string TestEmployeeName =>
     GetRequired("ORANGEHRM_TEST_EMPLOYEE_NAME");
 
+    public static string TestSupervisorName =>
+    GetRequired("ORANGEHRM_TEST_SUPERVISOR_NAME");
+
     public static string TestEmployeeId =>
     GetRequired("ORANGEHRM_TEST_EMPLOYEE_ID");
+
+    public static string TestJobTitle =>
+    GetRequired("ORANGEHRM_TEST_JOB_TITLE");
+
+    public static string TestSubUnit =>
+    GetRequired("ORANGEHRM_TEST_SUB_UNIT");
 
     private static string GetRequired(string variableName)
     {
