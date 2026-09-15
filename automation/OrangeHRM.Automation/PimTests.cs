@@ -2,6 +2,7 @@
 using NUnit.Framework;
 using OrangeHRM.Automation.Configuration;
 using OrangeHRM.Automation.Pages;
+using Microsoft.Playwright;
 
 namespace OrangeHRM.Automation;
 /*prijavljuje administratora;
@@ -25,6 +26,31 @@ public class PimTests : PageTest
         await pimPage.OpenAsync();
 
         return pimPage;
+    }
+
+    private async Task CleanupEmployeeAsync(
+    PimPage pimPage,
+    string employeeId)
+    {
+        await pimPage.OpenAsync();
+        await pimPage.SearchByEmployeeIdAsync(employeeId);
+
+        var employeeRow = pimPage.EmployeeRowById(employeeId);
+
+        try
+        {
+            await employeeRow.WaitForAsync(new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            });
+        }
+        catch (System.TimeoutException)
+        {
+            return;
+        }
+
+        await pimPage.DeleteEmployeeByIdAsync(employeeId);
     }
 
     [Test]
@@ -198,5 +224,45 @@ public class PimTests : PageTest
 
         await Expect(employeeRow)
             .ToContainTextAsync(TestSettings.TestSubUnit);
+    }
+
+    [Test]
+    public async Task TC_PIM_CREATE_001_CreateEmployee()
+    {
+        var pimPage = await LoginAndOpenPimAsync();
+
+        var uniqueCode = Guid.NewGuid()
+            .ToString("N")[..8]
+            .ToUpperInvariant();
+
+        var firstName = "PIM";
+        var middleName = "QA";
+        var lastName = $"Auto{uniqueCode}";
+        var employeeId = $"Q{uniqueCode}";
+
+        try
+        {
+            await pimPage.OpenAddEmployeeFormAsync();
+
+            await Expect(pimPage.AddEmployeeHeading)
+                .ToBeVisibleAsync();
+
+            await pimPage.CreateEmployeeAsync(
+                firstName,
+                middleName,
+                lastName,
+                employeeId
+            );
+
+            await Expect(pimPage.PersonalDetailsHeading)
+                .ToBeVisibleAsync(new() { Timeout = 10000 });
+
+            await Expect(pimPage.EmployeeIdInput)
+                .ToHaveValueAsync(employeeId);
+        }
+        finally
+        {
+            await CleanupEmployeeAsync(pimPage, employeeId);
+        }
     }
 }

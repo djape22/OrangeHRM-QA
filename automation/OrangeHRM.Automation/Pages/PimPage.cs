@@ -82,6 +82,50 @@ public class PimPage
         .Filter(new() { HasText = "Sub Unit" })
         .Locator(".oxd-select-text");
 
+    public ILocator AddEmployeeLink =>
+    _page.GetByRole(
+        AriaRole.Link,
+        new() { Name = "Add Employee", Exact = true }
+    );
+
+    public ILocator AddEmployeeHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Add Employee", Exact = true }
+        );
+
+    public ILocator FirstNameInput =>
+        _page.GetByPlaceholder("First Name");
+
+    public ILocator MiddleNameInput =>
+    _page.GetByPlaceholder("Middle Name");
+
+    public ILocator LastNameInput =>
+        _page.GetByPlaceholder("Last Name");
+
+    public ILocator SaveButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Save", Exact = true }
+        );
+
+    public ILocator PersonalDetailsHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Personal Details", Exact = true }
+        );
+
+    public ILocator DeleteButtonForEmployeeById(string employeeId) =>
+    EmployeeRowById(employeeId)
+        .Locator("button:has(i.bi-trash)");
+
+    public ILocator ConfirmDeleteButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Yes, Delete" }
+        );
+
+
     /*firstAndMiddleName = QA Automation lastName = Employee*/
     public ILocator EmployeeRow(string employeeName)
     {
@@ -104,6 +148,24 @@ public class PimPage
     public async Task OpenAsync()
     {
         await PimMenu.ClickAsync();
+    }
+
+    public async Task OpenAddEmployeeFormAsync()
+    {
+        await AddEmployeeLink.ClickAsync();
+    }
+
+    public async Task CreateEmployeeAsync(
+        string firstName,
+        string middleName,
+        string lastName,
+        string employeeId)
+    {
+        await FirstNameInput.FillAsync(firstName);
+        await MiddleNameInput.FillAsync(middleName);
+        await LastNameInput.FillAsync(lastName);
+        await EmployeeIdInput.FillAsync(employeeId);
+        await SaveButton.ClickAsync();
     }
 
     public async Task SearchByEmployeeNameAsync(string employeeName)
@@ -213,6 +275,20 @@ public class PimPage
             AriaRole.Option,
             new() { Name = subUnit, Exact = true }
         ).ClickAsync();
+    }
+
+    public async Task DeleteEmployeeByIdAsync(string employeeId)
+    {
+        var employeeRow = EmployeeRowById(employeeId);
+
+        await DeleteButtonForEmployeeById(employeeId).ClickAsync();
+        await ConfirmDeleteButton.ClickAsync();
+
+        await employeeRow.WaitForAsync(new()
+        {
+            State = WaitForSelectorState.Hidden,
+            Timeout = 10000
+        });
     }
     #endregion
 }
