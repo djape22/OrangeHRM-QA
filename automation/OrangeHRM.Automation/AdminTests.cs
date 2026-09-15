@@ -31,16 +31,28 @@ public class AdminTests : PageTest
     }
 
     private async Task CleanupUserAsync(
-    AdminPage adminPage,
-    string username)
+     AdminPage adminPage,
+     string username)
     {
         await adminPage.OpenAsync();
         await adminPage.SearchByUsernameAsync(username);
 
-        if (await adminPage.UserRow(username).CountAsync() > 0)
+        var userRow = adminPage.UserRow(username);
+
+        try
         {
-            await adminPage.DeleteUserAsync(username);
+            await userRow.WaitForAsync(new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            });
         }
+        catch (System.TimeoutException)
+        {
+            return;
+        }
+
+        await adminPage.DeleteUserAsync(username);
     }
     /*Metoda LoginAndOpenAdminAsync() sprečava da u svakom Admin testu ponavljamo isti kod za prijavu i otvaranje stranice.*/
     [Test]
