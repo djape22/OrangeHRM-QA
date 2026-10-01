@@ -125,6 +125,23 @@ public class PimPage
             new() { Name = "Yes, Delete" }
         );
 
+    public ILocator PersonalDetailsSaveButton =>
+    FirstNameInput
+        .Locator("xpath=ancestor::form")
+        .GetByRole(
+            AriaRole.Button,
+            new() { Name = "Save", Exact = true }
+        );
+
+    public ILocator SuccessfullyUpdatedMessage =>
+        _page.GetByText(
+            "Successfully Updated",
+            new() { Exact = true }
+        );
+
+    public ILocator EditButtonForEmployeeById(string employeeId) =>
+        EmployeeRowById(employeeId)
+            .Locator("button:has(i.bi-pencil-fill)");
 
     /*firstAndMiddleName = QA Automation lastName = Employee*/
     public ILocator EmployeeRow(string employeeName)
@@ -289,6 +306,21 @@ public class PimPage
             State = WaitForSelectorState.Hidden,
             Timeout = 10000
         });
+    }
+
+    public async Task UpdateLastNameAsync(string updatedLastName)
+    {
+        await LastNameInput.ClickAsync();
+        await LastNameInput.PressAsync("Control+A");
+        await LastNameInput.FillAsync(updatedLastName);
+        await LastNameInput.PressAsync("Tab");  //Tab napušta polje i omogućava OrangeHRM-u da registruje promenu pre klika na Save.
+
+        await PersonalDetailsSaveButton.ClickAsync();
+    }
+
+    public async Task OpenEmployeeDetailsByIdAsync(string employeeId)
+    {
+        await EditButtonForEmployeeById(employeeId).ClickAsync();
     }
     #endregion
 }

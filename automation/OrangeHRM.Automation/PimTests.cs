@@ -265,4 +265,65 @@ public class PimTests : PageTest
             await CleanupEmployeeAsync(pimPage, employeeId);
         }
     }
+
+    [Test]
+    public async Task TC_PIM_UPDATE_001_UpdateEmployee()
+    {
+        var pimPage = await LoginAndOpenPimAsync();
+
+        var uniqueCode = Guid.NewGuid()
+            .ToString("N")[..8]
+            .ToUpperInvariant();
+
+        var firstName = "PIM";
+        var middleName = "QA";
+        var originalLastName = $"Auto{uniqueCode}";
+        var updatedLastName = $"Updated{uniqueCode}";
+        var employeeId = $"Q{uniqueCode}";
+
+        try
+        {
+            // Kreiranje privremenog zaposlenog
+            await pimPage.OpenAddEmployeeFormAsync();
+
+            await pimPage.CreateEmployeeAsync(
+                firstName,
+                middleName,
+                originalLastName,
+                employeeId
+            );
+
+            await Expect(pimPage.PersonalDetailsHeading)
+                .ToBeVisibleAsync(new() { Timeout = 10000 });
+
+            // Izmena prezimena
+            await pimPage.UpdateLastNameAsync(updatedLastName);
+
+            await Expect(pimPage.SuccessfullyUpdatedMessage)
+                .ToBeVisibleAsync();
+
+            // Povratak na listu i pronalaženje zaposlenog
+            await pimPage.OpenAsync();
+            await pimPage.SearchByEmployeeIdAsync(employeeId);
+
+            var employeeRow =
+                pimPage.EmployeeRowById(employeeId);
+
+            await Expect(employeeRow)
+                .ToBeVisibleAsync();
+
+            // Ponovno otvaranje i provera sačuvane izmene
+            await pimPage.OpenEmployeeDetailsByIdAsync(employeeId);
+
+            await Expect(pimPage.PersonalDetailsHeading)
+                .ToBeVisibleAsync(new() { Timeout = 10000 });
+
+            await Expect(pimPage.LastNameInput)
+                .ToHaveValueAsync(updatedLastName);
+        }
+        finally
+        {
+            await CleanupEmployeeAsync(pimPage, employeeId);
+        }
+    }
 }
