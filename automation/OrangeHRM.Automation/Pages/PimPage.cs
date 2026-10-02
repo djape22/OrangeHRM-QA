@@ -139,6 +139,12 @@ public class PimPage
             new() { Exact = true }
         );
 
+    public ILocator SuccessfullyDeletedMessage =>
+    _page.GetByText(
+        "Successfully Deleted",
+        new() { Exact = true }
+    );
+
     public ILocator EditButtonForEmployeeById(string employeeId) =>
         EmployeeRowById(employeeId)
             .Locator("button:has(i.bi-pencil-fill)");

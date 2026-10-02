@@ -326,4 +326,65 @@ public class PimTests : PageTest
             await CleanupEmployeeAsync(pimPage, employeeId);
         }
     }
+
+    [Test]
+    public async Task TC_PIM_DELETE_001_DeleteEmployee()
+    {
+        var pimPage = await LoginAndOpenPimAsync();
+
+        var uniqueCode = Guid.NewGuid()
+            .ToString("N")[..8]
+            .ToUpperInvariant();
+
+        var firstName = "PIM";
+        var middleName = "QA";
+        var lastName = $"Delete{uniqueCode}";
+        var employeeId = $"Q{uniqueCode}";
+
+        var employeeDeleted = false;
+
+        try
+        {
+            // Kreiranje privremenog zaposlenog
+            await pimPage.OpenAddEmployeeFormAsync();
+
+            await pimPage.CreateEmployeeAsync(
+                firstName,
+                middleName,
+                lastName,
+                employeeId
+            );
+
+            await Expect(pimPage.PersonalDetailsHeading)
+                .ToBeVisibleAsync(new() { Timeout = 10000 });
+
+            // Pronalaženje zaposlenog na Employee List stranici
+            await pimPage.OpenAsync();
+            await pimPage.SearchByEmployeeIdAsync(employeeId);
+
+            var employeeRow =
+                pimPage.EmployeeRowById(employeeId);
+
+            await Expect(employeeRow)
+                .ToBeVisibleAsync();
+
+            // Brisanje zaposlenog
+            await pimPage.DeleteEmployeeByIdAsync(employeeId);
+            employeeDeleted = true;
+
+            await Expect(pimPage.SuccessfullyDeletedMessage)
+                .ToBeVisibleAsync();
+
+            await Expect(employeeRow)
+                .ToHaveCountAsync(0);
+        }
+        finally
+        {
+            // Čišćenje se izvršava samo ako test nije uspeo da obriše zaposlenog
+            if (!employeeDeleted)
+            {
+                await CleanupEmployeeAsync(pimPage, employeeId);
+            }
+        }
+    }
 }
