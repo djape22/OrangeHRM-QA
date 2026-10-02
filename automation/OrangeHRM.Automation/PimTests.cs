@@ -387,4 +387,47 @@ public class PimTests : PageTest
             }
         }
     }
+
+    [Test]
+    public async Task TC_PIM_VALIDATION_001_RequiredFieldsWhenCreatingEmployee()
+    {
+        var pimPage = await LoginAndOpenPimAsync();
+
+        await pimPage.OpenAddEmployeeFormAsync();
+        await pimPage.SubmitAddEmployeeFormAsync();
+
+        await Expect(pimPage.FirstNameRequiredMessage)
+            .ToHaveTextAsync("Required");
+
+        await Expect(pimPage.LastNameRequiredMessage)
+            .ToHaveTextAsync("Required");
+
+        // Forma ostaje otvorena jer zaposleni nije kreiran
+        await Expect(pimPage.AddEmployeeHeading)
+            .ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task TC_PIM_VALIDATION_002_DuplicateEmployeeIdShowsError()
+    {
+        var pimPage = await LoginAndOpenPimAsync();
+
+        await pimPage.OpenAddEmployeeFormAsync();
+
+        await pimPage.FillEmployeeFormAsync(
+            "Validation",
+            "",
+            "Duplicate",
+            TestSettings.TestEmployeeId
+        );
+
+        // Napuštanje polja pokreće proveru Employee ID-a
+        await pimPage.EmployeeIdInput.PressAsync("Tab");
+
+        await Expect(pimPage.DuplicateEmployeeIdMessage)
+            .ToHaveTextAsync("Employee Id already exists");
+
+        await Expect(pimPage.AddEmployeeHeading)
+            .ToBeVisibleAsync();
+    }
 }

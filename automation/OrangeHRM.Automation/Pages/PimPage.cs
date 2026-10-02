@@ -145,9 +145,24 @@ public class PimPage
         new() { Exact = true }
     );
 
+    public ILocator FirstNameRequiredMessage =>
+    FirstNameInput.Locator(
+        "xpath=following::span[contains(@class,'oxd-input-field-error-message')][1]"
+    );
+
+    public ILocator LastNameRequiredMessage =>
+        LastNameInput.Locator(
+            "xpath=following::span[contains(@class,'oxd-input-field-error-message')][1]"
+        );
+
     public ILocator EditButtonForEmployeeById(string employeeId) =>
         EmployeeRowById(employeeId)
             .Locator("button:has(i.bi-pencil-fill)");
+
+    public ILocator DuplicateEmployeeIdMessage =>
+    EmployeeIdInput.Locator(
+        "xpath=following::span[contains(@class,'oxd-input-field-error-message')][1]"
+    );
 
     /*firstAndMiddleName = QA Automation lastName = Employee*/
     public ILocator EmployeeRow(string employeeName)
@@ -178,16 +193,31 @@ public class PimPage
         await AddEmployeeLink.ClickAsync();
     }
 
+    public async Task FillEmployeeFormAsync(
+     string firstName,
+     string middleName,
+     string lastName,
+     string employeeId)
+    {
+        await FirstNameInput.FillAsync(firstName);
+        await MiddleNameInput.FillAsync(middleName);
+        await LastNameInput.FillAsync(lastName);
+        await EmployeeIdInput.FillAsync(employeeId);
+    }
+
     public async Task CreateEmployeeAsync(
         string firstName,
         string middleName,
         string lastName,
         string employeeId)
     {
-        await FirstNameInput.FillAsync(firstName);
-        await MiddleNameInput.FillAsync(middleName);
-        await LastNameInput.FillAsync(lastName);
-        await EmployeeIdInput.FillAsync(employeeId);
+        await FillEmployeeFormAsync(
+            firstName,
+            middleName,
+            lastName,
+            employeeId
+        );
+
         await SaveButton.ClickAsync();
     }
 
@@ -322,6 +352,11 @@ public class PimPage
         await LastNameInput.PressAsync("Tab");  //Tab napušta polje i omogućava OrangeHRM-u da registruje promenu pre klika na Save.
 
         await PersonalDetailsSaveButton.ClickAsync();
+    }
+
+    public async Task SubmitAddEmployeeFormAsync()
+    {
+        await SaveButton.ClickAsync();
     }
 
     public async Task OpenEmployeeDetailsByIdAsync(string employeeId)
