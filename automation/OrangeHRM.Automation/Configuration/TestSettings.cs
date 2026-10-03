@@ -34,6 +34,12 @@ public static class TestSettings
     public static string TestSubUnit =>
     GetRequired("ORANGEHRM_TEST_SUB_UNIT");
 
+    public static string TestLeaveType =>
+    GetRequired("ORANGEHRM_TEST_LEAVE_TYPE");
+
+    public static string TestLeaveEntitlementDays =>
+    GetRequired("ORANGEHRM_TEST_LEAVE_ENTITLEMENT_DAYS");
+
     private static string GetRequired(string variableName)
     {
         var value =
