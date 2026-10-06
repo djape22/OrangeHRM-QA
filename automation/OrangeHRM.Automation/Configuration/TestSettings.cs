@@ -40,6 +40,10 @@ public static class TestSettings
     public static string TestLeaveEntitlementDays =>
     GetRequired("ORANGEHRM_TEST_LEAVE_ENTITLEMENT_DAYS");
 
+    // Datum koji koristimo za automatizovano dodeljivanje odsustva.
+    public static string TestLeaveDate =>
+        GetRequired("ORANGEHRM_TEST_LEAVE_DATE");
+
     private static string GetRequired(string variableName)
     {
         var value =
