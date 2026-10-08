@@ -30,6 +30,18 @@ public class LoginPage
     public ILocator InvalidCredentialsMessage =>
         _page.GetByText("Invalid credentials");
 
+    // Otvara korisnički meni u gornjem desnom uglu.
+    // Cela površina korisničkog menija u gornjem desnom uglu.
+    public ILocator UserDropdown =>
+        _page.Locator(".oxd-userdropdown-tab");
+
+    // Logout opciju pronalazimo prema vidljivom tekstu.
+    public ILocator LogoutLink =>
+        _page.GetByText(
+            "Logout",
+            new() { Exact = true }
+        );
+
     public async Task OpenAsync()
     {
         await _page.GotoAsync(LoginUrl);
@@ -43,6 +55,13 @@ public class LoginPage
         await UsernameInput.FillAsync(username);
         await PasswordInput.FillAsync(password);
         await LoginButton.ClickAsync();
+    }
+
+    // Pravilno završava trenutnu sesiju i vraća korisnika na login stranicu.
+    public async Task LogoutAsync()
+    {
+        await UserDropdown.ClickAsync();
+        await LogoutLink.ClickAsync();
     }
 }
 /*Kod LoginPage.cs predstavlja stranicu za prijavu u OrangeHRM:

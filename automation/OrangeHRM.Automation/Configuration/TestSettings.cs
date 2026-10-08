@@ -44,6 +44,17 @@ public static class TestSettings
     public static string TestLeaveDate =>
         GetRequired("ORANGEHRM_TEST_LEAVE_DATE");
 
+    // Korisničko ime ESS zaposlenog koji podnosi zahtev.
+    public static string EssUsername =>
+        GetRequired("ORANGEHRM_ESS_USERNAME");
+
+    // Lozinka ESS korisnika. Učitava se samo iz lokalnog .env fajla.
+    public static string EssPassword =>
+        GetRequired("ORANGEHRM_ESS_PASSWORD");
+
+    // Puno ime zaposlenog povezano sa ESS nalogom.
+    public static string EssEmployeeName =>
+        GetRequired("ORANGEHRM_ESS_EMPLOYEE_NAME");
     private static string GetRequired(string variableName)
     {
         var value =

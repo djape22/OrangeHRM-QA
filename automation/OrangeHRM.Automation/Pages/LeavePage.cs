@@ -254,6 +254,157 @@ public class LeavePage
             "To date should be after from date",
             new() { Exact = true }
         );
+
+    // Apply opcija preko koje ESS zaposleni podnosi zahtev.
+    public ILocator ApplyLink =>
+        _page.GetByRole(
+            AriaRole.Link,
+            new() { Name = "Apply", Exact = true }
+        );
+
+    // Naslov forme za podnošenje zahteva.
+    public ILocator ApplyLeaveHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Apply Leave", Exact = true }
+        );
+
+    // Vrsta odsustva koju ESS zaposleni želi da koristi.
+    public ILocator ApplyLeaveTypeDropdown =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Leave Type" })
+            .Locator(".oxd-select-text");
+
+    // Komentar kojim ćemo kasnije pronaći zahtev.
+    public ILocator ApplyCommentsInput =>
+        _page.Locator("textarea");
+
+    // Dugme kojim ESS korisnik podnosi zahtev.
+    public ILocator ApplyButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Apply", Exact = true }
+        );
+
+    // My Leave prikazuje zahteve trenutno prijavljenog ESS korisnika.
+    public ILocator MyLeaveLink =>
+        _page.GetByRole(
+            AriaRole.Link,
+            new() { Name = "My Leave", Exact = true }
+        );
+
+    public ILocator MyLeaveHeading =>
+     _page.GetByRole(
+         AriaRole.Heading,
+         new() { Name = "My Leave List", Exact = true }
+     );
+
+    // Approve dugme samo u redu koji sadrži jedinstveni komentar testa.
+    public ILocator ApproveButtonForLeave(string comment) =>
+        LeaveRequestRow(comment)
+            .GetByRole(
+                AriaRole.Button,
+                new() { Name = "Approve", Exact = true }
+            );
+
+    // Duration se pojavljuje kada su From Date i To Date isti.
+    public ILocator DurationDropdown =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Duration" })
+            .Locator(".oxd-select-text");
+
+    // Direktno Cancel dugme u My Leave redu.
+    // ESS korisnik njime otkazuje sopstveni zahtev.
+    public ILocator CancelOwnLeaveButton(string comment) =>
+        LeaveRequestRow(comment)
+            .GetByRole(
+                AriaRole.Button,
+                new() { Name = "Cancel", Exact = true }
+            );
+
+    // Holidays opcija unutar Configure menija.
+    public ILocator HolidaysLink =>
+        _page.Locator(".oxd-topbar-body-nav-tab-link")
+            .Filter(new() { HasText = "Holidays" });
+
+    // Naslov Holidays liste.
+    public ILocator HolidaysHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Holidays", Exact = true }
+        );
+
+    // Naslov forme za dodavanje praznika.
+    public ILocator AddHolidayHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Add Holiday", Exact = true }
+        );
+
+    // Naziv novog praznika.
+    public ILocator HolidayNameInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Name" })
+            .Locator("input");
+
+    // Datum praznika.
+    public ILocator HolidayDateInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Date" })
+            .Locator("input");
+
+    // Full Day ili Half Day.
+    // Dovoljan je stabilni deo naziva jer prikaz sadrži
+    // razmak u tekstu "Full Day/ Half Day".
+    public ILocator HolidayDurationDropdown =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Full Day" })
+            .Locator(".oxd-select-text");
+
+    // Red praznika pronađen preko jedinstvenog naziva.
+    public ILocator HolidayRow(string holidayName) =>
+        _page.Locator(".oxd-table-card")
+            .Filter(new() { HasText = holidayName });
+
+    // Korpa za brisanje pronađenog praznika.
+    public ILocator DeleteButtonForHoliday(string holidayName) =>
+        HolidayRow(holidayName)
+            .Locator("button:has(i.bi-trash)");
+
+    // Reports meni u gornjoj navigaciji.
+    public ILocator ReportsMenu =>
+        _page.Locator(".oxd-topbar-body-nav-tab-item")
+            .Filter(new() { HasText = "Reports" });
+
+    // Exact razlikuje administratorski izveštaj
+    // od opcije "My Leave Entitlements and Usage Report".
+    public ILocator LeaveEntitlementsReportLink =>
+        _page.GetByRole(
+            AriaRole.Menuitem,
+            new()
+            {
+                Name = "Leave Entitlements and Usage Report",
+                Exact = true
+            }
+        );
+
+    // Naslov učitane Report forme.
+    public ILocator LeaveEntitlementsReportHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new()
+            {
+                Name = "Leave Entitlements and Usage Report",
+                Exact = true
+            }
+        );
+
+    // Generate dugme potvrđuje da je glavna funkcija forme učitana.
+    public ILocator GenerateReportButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Generate", Exact = true }
+        );
     #endregion
 
     #region Actions
@@ -439,6 +590,148 @@ public class LeavePage
     {
         await ReplaceDateAsync(FromDateInput, fromDate);
         await ReplaceDateAsync(ToDateInput, toDate);
+    }
+
+    // Otvara Apply formu za trenutno prijavljenog ESS korisnika.
+    public async Task OpenApplyLeaveAsync()
+    {
+        await LeaveMenu.ClickAsync();
+        await ApplyLink.ClickAsync();
+    }
+
+    // Bira Leave Type bez podnošenja zahteva.
+    // Koristi se i za proveru vraćenog broja dana.
+    public async Task SelectApplyLeaveTypeAsync(string leaveType)
+    {
+        await ApplyLeaveTypeDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = leaveType, Exact = true }
+        ).ClickAsync();
+    }
+
+    // ESS korisnik bira vrstu odsustva, datum i podnosi zahtev.
+    public async Task ApplyForLeaveAsync(
+        string leaveType,
+        string leaveDate,
+        string comment)
+    {
+        await SelectApplyLeaveTypeAsync(leaveType);
+
+        // Brišemo automatske vrednosti pre unosa testnog datuma.
+        await ReplaceDateAsync(FromDateInput, leaveDate);
+        await ReplaceDateAsync(ToDateInput, leaveDate);
+
+        // Jedinstveni komentar omogućava pronalaženje baš ovog zahteva.
+        await ApplyCommentsInput.FillAsync(comment);
+
+        await ApplyButton.ClickAsync();
+    }
+
+    // Otvara zahteve trenutno prijavljenog ESS korisnika.
+    public async Task OpenMyLeaveAsync()
+    {
+        await MyLeaveLink.ClickAsync();
+    }
+
+    // Administrator odobrava zahtev pronađen preko jedinstvenog komentara.
+    public async Task ApproveLeaveAsync(string comment)
+    {
+        await ApproveButtonForLeave(comment).ClickAsync();
+    }
+
+    // ESS korisnik podnosi zahtev za pola radnog dana.
+    public async Task ApplyForHalfDayLeaveAsync(
+        string leaveType,
+        string leaveDate,
+        string duration,
+        string comment)
+    {
+        // Biramo vrstu odsustva.
+        await SelectApplyLeaveTypeAsync(leaveType);
+
+        // Isti početni i završni datum aktiviraju polje Duration.
+        await ReplaceDateAsync(FromDateInput, leaveDate);
+        await ReplaceDateAsync(ToDateInput, leaveDate);
+
+        // Biramo jutarnju ili popodnevnu polovinu dana.
+        await DurationDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = duration, Exact = true }
+        ).ClickAsync();
+
+        // Jedinstveni komentar omogućava pronalaženje zahteva.
+        await ApplyCommentsInput.FillAsync(comment);
+
+        await ApplyButton.ClickAsync();
+    }
+
+    // ESS korisnik otkazuje sopstveni zahtev iz My Leave liste.
+    public async Task CancelOwnLeaveAsync(string comment)
+    {
+        await CancelOwnLeaveButton(comment).ClickAsync();
+    }
+
+    // Otvara Holidays listu preko Configure menija.
+    public async Task OpenHolidaysAsync()
+    {
+        await ConfigureMenu.ClickAsync();
+        await HolidaysLink.ClickAsync();
+    }
+
+    // Otvara Add Holiday formu.
+    public async Task OpenAddHolidayFormAsync()
+    {
+        await AddButton.ClickAsync();
+    }
+
+    // Kreira celodnevni ili poludnevni praznik.
+    public async Task CreateHolidayAsync(
+        string holidayName,
+        string holidayDate,
+        string duration)
+    {
+        await HolidayNameInput.FillAsync(holidayName);
+
+        // Pouzdano brišemo eventualnu staru vrednost datuma.
+        await ReplaceDateAsync(
+            HolidayDateInput,
+            holidayDate
+        );
+
+        await HolidayDurationDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = duration, Exact = true }
+        ).ClickAsync();
+
+        await SaveButton.ClickAsync();
+    }
+
+    // Briše praznik i čeka da nestane iz liste.
+    public async Task DeleteHolidayAsync(string holidayName)
+    {
+        await DeleteButtonForHoliday(holidayName).ClickAsync();
+        await ConfirmDeleteButton.ClickAsync();
+
+        await HolidayRow(holidayName).WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Hidden,
+                Timeout = 10000
+            }
+        );
+    }
+
+    // Otvara Leave Entitlements and Usage Report.
+    public async Task OpenLeaveEntitlementsReportAsync()
+    {
+        await ReportsMenu.ClickAsync();
+        await LeaveEntitlementsReportLink.ClickAsync();
     }
     #endregion
 }
