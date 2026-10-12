@@ -327,4 +327,155 @@ public class TimeTests : PageTest
             }
         }
     }
+
+    [Test]
+    public async Task TC_TIME_PROJECT_ACTIVITY_001_ProjectContainsActivity()
+    {
+        var timePage = await LoginAsync();
+
+        // Otvaramo trajni projekat iz testnih preduslova.
+        await timePage.OpenProjectDetailsAsync(
+            TestSettings.TestProjectName
+        );
+
+        await Expect(timePage.EditProjectHeading)
+            .ToBeVisibleAsync();
+
+        // Proveravamo da projekat pripada očekivanom kupcu.
+        await Expect(timePage.ProjectCustomerNameInput)
+            .ToHaveValueAsync(TestSettings.TestCustomerName);
+
+        // Proveravamo project hierarchy:
+        // Customer → Project → Activity.
+        await Expect(
+            timePage.ProjectActivityRow(
+                TestSettings.TestProjectActivity
+            )
+        ).ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task TC_TIME_TIMESHEET_001_ApprovedWeeklyTimesheetIsSaved()
+    {
+        var timePage = await LoginAsync();
+
+        // Otvaramo timesheet stalnog testnog zaposlenog.
+        await timePage.OpenEmployeeTimesheetAsync(
+            TestSettings.TestEmployeeName
+        );
+
+        await Expect(timePage.EmployeeTimesheetHeading)
+            .ToBeVisibleAsync();
+
+        // OrangeHRM prvo otvara tekuću nedelju.
+        // Naš odobreni timesheet nalazi se u prethodnoj nedelji.
+        await timePage.OpenPreviousTimesheetPeriodAsync();
+
+        // Proveravamo da je otvoren tačan period.
+        await Expect(timePage.TimesheetPeriodInput)
+            .ToHaveValueAsync("2026-10-05 to 2026-10-11");
+
+        // Proveravamo ukupan broj sačuvanih sati.
+        await Expect(timePage.TimesheetTotal("40:00"))
+            .ToBeVisibleAsync();
+
+        // Proveravamo audit trail odobravanja.
+        var approvedAction = timePage.TimesheetActionRow(
+            "Approved",
+            "QA weekly timesheet approved"
+        );
+
+        await Expect(approvedAction)
+            .ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task TC_TIME_REPORT_001_AdminCanViewProjectReport()
+    {
+        var timePage = await LoginAsync();
+
+        // OrangeHRM u autocomplete listi prikazuje:
+        // Customer Name - Project Name.
+        var fullProjectName =
+            $"{TestSettings.TestCustomerName} - " +
+            $"{TestSettings.TestProjectName}";
+
+        await timePage.OpenProjectReportAsync(
+        TestSettings.TestProjectName
+        );
+
+        // Proveravamo da je izabrani projekat ostao prikazan.
+        await Expect(timePage.ProjectReportNameInput)
+            .ToHaveValueAsync(fullProjectName);
+
+        // Proveravamo da izveštaj sadrži očekivanu aktivnost.
+        await Expect(
+            timePage.ProjectReportActivity(
+                TestSettings.TestProjectActivity
+            )
+        ).ToBeVisibleAsync();
+
+        // Proveravamo ukupan broj sati za rezultat izveštaja.
+        await Expect(
+            timePage.ProjectReportTotalDuration("40.00")
+        ).ToBeVisibleAsync();
+
+        // Proveravamo ukupan zbir Project Report-a.
+        await Expect(
+            timePage.ProjectReportTotalDuration("40.00")
+        ).ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task TC_TIME_ATTENDANCE_SMOKE_001_AdminCanOpenEmployeeRecords()
+    {
+        var timePage = await LoginAsync();
+
+        // Otvaramo evidenciju prisustva zaposlenih.
+        await timePage.OpenEmployeeAttendanceRecordsAsync();
+
+        // Proveravamo da je otvorena očekivana stranica.
+        await Expect(timePage.EmployeeAttendanceRecordsHeading)
+            .ToBeVisibleAsync();
+
+        // Datum mora biti automatski popunjen u ISO formatu.
+        await Expect(timePage.AttendanceDateInput)
+            .ToHaveValueAsync(
+                new System.Text.RegularExpressions.Regex(
+                    @"^\d{4}-\d{2}-\d{2}$"
+                )
+            );
+
+        // Administrator mora imati dostupnu akciju View.
+        await Expect(timePage.AttendanceViewButton)
+            .ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task TC_TIME_ATTENDANCE_VALIDATION_001_DateIsRequired()
+    {
+        var timePage = await LoginAsync();
+
+        // Otvaramo Employee Attendance Records.
+        await timePage.OpenEmployeeAttendanceRecordsAsync();
+
+        await Expect(timePage.EmployeeAttendanceRecordsHeading)
+            .ToBeVisibleAsync();
+
+        // Brišemo podrazumevani datum i pokušavamo pregled.
+        await timePage.ViewAttendanceWithoutDateAsync();
+
+        // Expected result:
+        // sistem sprečava pretragu bez obaveznog datuma.
+        await Expect(timePage.AttendanceDateRequiredMessage)
+            .ToBeVisibleAsync();
+
+        // Polje mora ostati prazno nakon neuspešne validacije.
+        await Expect(timePage.AttendanceDateInput)
+            .ToHaveValueAsync("");
+
+        // Korisnik ostaje na istoj stranici.
+        await Expect(timePage.EmployeeAttendanceRecordsHeading)
+            .ToBeVisibleAsync();
+    }
 }

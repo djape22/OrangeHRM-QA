@@ -10,14 +10,26 @@ public static class TestSettings
             .Load();
     }
 
+    // Trajni testni kupac za Time modul.
+    public static string TestCustomerName =>
+        GetRequired("ORANGEHRM_TEST_CUSTOMER_NAME");
+
+    // Trajni projekat povezan sa testnim kupcem.
+    public static string TestProjectName =>
+        GetRequired("ORANGEHRM_TEST_PROJECT_NAME");
+
+    // Aktivnost koju biramo prilikom unosa radnih sati.
+    public static string TestProjectActivity =>
+        GetRequired("ORANGEHRM_TEST_PROJECT_ACTIVITY");
+
     public static string BaseUrl =>
-        GetRequired("ORANGEHRM_BASE_URL");
+    GetRequired("ORANGEHRM_BASE_URL");
 
     public static string AdminUsername =>
-        GetRequired("ORANGEHRM_ADMIN_USERNAME");
+    GetRequired("ORANGEHRM_ADMIN_USERNAME");
 
     public static string AdminPassword =>
-        GetRequired("ORANGEHRM_ADMIN_PASSWORD");
+    GetRequired("ORANGEHRM_ADMIN_PASSWORD");
 
     public static string TestEmployeeName =>
     GetRequired("ORANGEHRM_TEST_EMPLOYEE_NAME");

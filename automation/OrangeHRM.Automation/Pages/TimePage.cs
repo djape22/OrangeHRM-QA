@@ -171,6 +171,150 @@ public class TimePage
         ProjectRow(projectName)
             .Locator("button:has(i.bi-trash)");
 
+    // Ikonica olovke za otvaranje detalja konkretnog projekta.
+    public ILocator EditButtonForProject(string projectName) =>
+        ProjectRow(projectName)
+            .Locator("button:has(i.bi-pencil-fill)");
+
+    // Naslov stranice sa detaljima postojećeg projekta.
+    public ILocator EditProjectHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Edit Project", Exact = true }
+        );
+
+    // Red određene aktivnosti unutar projekta.
+    public ILocator ProjectActivityRow(string activityName) =>
+        _page.Locator(".oxd-table-card")
+            .Filter(new() { HasText = activityName });
+
+    // Polje za izbor zaposlenog na Employee Timesheets stranici.
+    public ILocator TimesheetEmployeeNameInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Employee Name" })
+            .Locator("input");
+
+    // Prvo View dugme pripada formi Select Employee.
+    // First koristimo jer stranica može imati i druga View dugmad.
+    public ILocator EmployeeTimesheetViewButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "View", Exact = true }
+        ).First;
+
+    // Naslov otvorenog timesheet-a.
+    public ILocator EmployeeTimesheetHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Timesheet for", Exact = false }
+        );
+
+    // Ukupan broj evidentiranih sati.
+    public ILocator TimesheetTotal(string totalHours) =>
+        _page.GetByText(
+            totalHours,
+            new() { Exact = true }
+        ).Last;
+
+    // Red audit trail tabele sa određenom akcijom i komentarom.
+    public ILocator TimesheetActionRow(
+        string action,
+        string comment) =>
+        _page.Locator(".oxd-table-card")
+            .Filter(new() { HasText = action })
+            .Filter(new() { HasText = comment });
+
+    // Polje koje prikazuje trenutno otvoreni period timesheet-a.
+    public ILocator TimesheetPeriodInput =>
+        _page.Locator("input[placeholder='yyyy-mm-dd']");
+
+    // Leva strelica neposredno pre polja za period.
+    // Otvara timesheet prethodne nedelje.
+    public ILocator PreviousTimesheetPeriodButton =>
+        TimesheetPeriodInput
+            .Locator("xpath=preceding::button[1]");
+
+    // Reports dropdown u gornjoj navigaciji Time modula.
+    public ILocator ReportsMenu =>
+        _page.Locator(".oxd-topbar-body-nav-tab-item")
+            .Filter(new() { HasText = "Reports" });
+
+    // Project Reports stavka iz Reports menija.
+    public ILocator ProjectReportsLink =>
+        _page.GetByRole(
+            AriaRole.Menuitem,
+            new() { Name = "Project Reports", Exact = true }
+        );
+
+    // Obavezno autocomplete polje za izbor projekta.
+    public ILocator ProjectReportNameInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Project Name" })
+            .Locator("input");
+
+    // View dugme pokreće generisanje izveštaja.
+    public ILocator ProjectReportViewButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "View", Exact = true }
+        );
+    // Pronalazi naziv aktivnosti u Project Report rezultatu.
+    // Izveštaj nema semantičku ARIA Row strukturu,
+    // zato koristimo tačan vidljivi tekst.
+    public ILocator ProjectReportActivity(string activityName) =>
+        _page.GetByText(
+            activityName,
+            new() { Exact = true }
+        );
+
+    // Ukupno trajanje prikazano na dnu izveštaja.
+    public ILocator ProjectReportTotalDuration(string hours) =>
+        _page.GetByText(
+            $"Total Duration (Hours): {hours}",
+            new() { Exact = true }
+        );
+
+    // Attendance dropdown u gornjem meniju Time modula.
+    public ILocator AttendanceMenu =>
+        _page.Locator(".oxd-topbar-body-nav-tab-item")
+            .Filter(new() { HasText = "Attendance" });
+
+    // Employee Records stavka unutar Attendance menija.
+    public ILocator EmployeeRecordsLink =>
+        _page.GetByRole(
+            AriaRole.Menuitem,
+            new() { Name = "Employee Records", Exact = true }
+        );
+
+    // Naslov Employee Attendance Records stranice.
+    public ILocator EmployeeAttendanceRecordsHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Employee Attendance Records", Exact = true }
+        );
+
+    // Obavezno polje Date.
+    public ILocator AttendanceDateInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Date" })
+            .Locator("input");
+
+    // View dugme na filter formi.
+    public ILocator AttendanceViewButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "View", Exact = true }
+        ).First;
+
+    // Required poruka vezana isključivo za Attendance Date polje.
+    public ILocator AttendanceDateRequiredMessage =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Date" })
+            .GetByText(
+                "Required",
+                new() { Exact = true }
+            );
+
     #endregion
 
     #region Actions
@@ -282,5 +426,83 @@ public class TimePage
         );
     }
 
+    // Otvara detalje projekta preko ikonice olovke.
+    public async Task OpenProjectDetailsAsync(string projectName)
+    {
+        await OpenProjectsAsync();
+        await EditButtonForProject(projectName).ClickAsync();
+    }
+
+    // Otvara timesheet izabranog zaposlenog.
+    public async Task OpenEmployeeTimesheetAsync(
+        string employeeName)
+    {
+        await OpenAsync();
+
+        // Unosimo ime zaposlenog.
+        await TimesheetEmployeeNameInput.FillAsync(employeeName);
+
+        // Biramo tačnu vrednost iz autocomplete liste.
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = employeeName, Exact = true }
+        ).ClickAsync();
+
+        // Otvaramo timesheet zaposlenog.
+        await EmployeeTimesheetViewButton.ClickAsync();
+    }
+
+    // Otvara prethodnu nedelju timesheet-a.
+    public async Task OpenPreviousTimesheetPeriodAsync()
+    {
+        await PreviousTimesheetPeriodButton.ClickAsync();
+    }
+
+    // Otvara Project Reports i generiše izveštaj za izabrani projekat.
+    public async Task OpenProjectReportAsync(string projectName)
+    {
+        await OpenAsync();
+
+        // Otvaramo Reports dropdown i biramo Project Reports.
+        await ReportsMenu.ClickAsync();
+        await ProjectReportsLink.ClickAsync();
+
+        // Pretragu pokrećemo samo nazivom projekta.
+        await ProjectReportNameInput.FillAsync(projectName);
+
+        // Biramo rezultat koji sadrži naziv projekta.
+        // Aplikacija prikazuje Customer Name - Project Name.
+        await _page.Locator(".oxd-autocomplete-option")
+            .Filter(new() { HasText = projectName })
+            .ClickAsync();
+
+        // Generišemo izveštaj.
+        await ProjectReportViewButton.ClickAsync();
+    }
+
+    // Otvara Employee Attendance Records stranicu.
+    public async Task OpenEmployeeAttendanceRecordsAsync()
+    {
+        await OpenAsync();
+        await AttendanceMenu.ClickAsync();
+        await EmployeeRecordsLink.ClickAsync();
+    }
+
+    // Briše automatski unet datum i pokušava pretragu.
+    public async Task ViewAttendanceWithoutDateAsync()
+    {
+        await AttendanceDateInput.ClickAsync();
+
+        // Eksplicitno označavamo ceo postojeći datum.
+        await AttendanceDateInput.PressAsync("Control+A");
+
+        // Brišemo označenu vrednost.
+        await AttendanceDateInput.PressAsync("Backspace");
+
+        // Pokušavamo da pokrenemo pregled bez obaveznog datuma.
+        await AttendanceViewButton.ClickAsync();
+    }
+
     #endregion
+
 }
