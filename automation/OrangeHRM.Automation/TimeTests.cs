@@ -478,4 +478,159 @@ public class TimeTests : PageTest
         await Expect(timePage.EmployeeAttendanceRecordsHeading)
             .ToBeVisibleAsync();
     }
+
+    [Test]
+    public async Task TC_TIME_REPORT_002_AdminCanViewApprovedEmployeeReport()
+    {
+        var timePage = await LoginAsync();
+
+        // Generišemo izveštaj odobrenih sati testnog zaposlenog.
+        await timePage.OpenApprovedEmployeeReportAsync(
+            TestSettings.TestEmployeeName
+        );
+
+        await Expect(timePage.EmployeeReportHeading)
+            .ToBeVisibleAsync();
+
+        // Proveravamo da je izabran odgovarajući zaposleni.
+        await Expect(timePage.EmployeeReportEmployeeNameInput)
+            .ToHaveValueAsync(TestSettings.TestEmployeeName);
+
+        // Proveravamo da je filter odobrenih timesheet-a uključen.
+        await Expect(timePage.ApprovedTimesheetsOnlyCheckbox)
+            .ToBeCheckedAsync();
+
+        // Proveravamo projekat i aktivnost iz timesheet-a.
+        await Expect(
+            timePage.EmployeeReportProject(
+                TestSettings.TestProjectName
+            )
+        ).ToBeVisibleAsync();
+
+        await Expect(
+            timePage.EmployeeReportActivity(
+                TestSettings.TestProjectActivity
+            )
+        ).ToBeVisibleAsync();
+
+        // Proveravamo ukupno 40 odobrenih sati.
+        await Expect(
+            timePage.EmployeeReportTotalDuration("40.00")
+        ).ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task TC_TIME_REPORT_003_AdminCanViewAttendanceSummary()
+    {
+        var timePage = await LoginAsync();
+
+        await timePage.OpenAttendanceSummaryAsync(
+            TestSettings.TestEmployeeName,
+            "2026-01-01",
+            "2026-12-31"
+        );
+
+        // Proveravamo da je otvoren pravi izveštaj.
+        await Expect(timePage.AttendanceSummaryHeading)
+            .ToBeVisibleAsync();
+
+        // Proveravamo da je zaposleni ostao izabran.
+        await Expect(timePage.AttendanceSummaryEmployeeInput)
+            .ToHaveValueAsync(TestSettings.TestEmployeeName);
+
+        // Nema Attendance zapisa, pa očekujemo zbir 0.00 sati.
+        await Expect(
+            timePage.AttendanceSummaryHours("0.00")
+        ).ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task TC_TIME_ATTENDANCE_003_AdminCanPunchInAndOut()
+    {
+        var timePage = await LoginAsync();
+
+        var uniqueCode = Guid.NewGuid()
+            .ToString("N")[..8]
+            .ToUpperInvariant();
+
+        var punchInNote = $"QA punch in {uniqueCode}";
+        var punchOutNote = $"QA punch out cleanup {uniqueCode}";
+
+        var punchedIn = false;
+
+        try
+        {
+            await timePage.OpenPunchInOutAsync();
+
+            // Preduslov: administrator nema otvorenu smenu.
+            await Expect(timePage.PunchInHeading)
+                .ToBeVisibleAsync();
+
+            // Započinjemo smenu.
+            await timePage.PunchInAsync(punchInNote);
+            punchedIn = true;
+
+            await Expect(timePage.SuccessfullySavedMessage)
+                .ToBeVisibleAsync();
+
+            // Punch Out forma potvrđuje da je smena otvorena.
+            await Expect(timePage.PunchOutHeading)
+                .ToBeVisibleAsync();
+
+            // Završavamo smenu i vraćamo početno stanje.
+            await timePage.PunchOutAsync(punchOutNote);
+            punchedIn = false;
+
+            await Expect(timePage.SuccessfullySavedMessage)
+                .ToBeVisibleAsync();
+
+            await Expect(timePage.PunchInHeading)
+                .ToBeVisibleAsync();
+        }
+        finally
+        {
+            // Ako test padne posle Punch In koraka,
+            // zatvaramo smenu da ne pokvarimo naredna izvršavanja.
+            if (punchedIn)
+            {
+                await timePage.OpenPunchInOutAsync();
+
+                if (await timePage.PunchOutHeading.IsVisibleAsync())
+                {
+                    await timePage.PunchOutAsync(punchOutNote);
+                }
+            }
+        }
+    }
+
+    [Test]
+    public async Task TC_TIME_ATTENDANCE_004_AdminCanViewAttendanceConfiguration()
+    {
+        var timePage = await LoginAsync();
+
+        await timePage.OpenAttendanceConfigurationAsync();
+
+        // Proveravamo da je otvorena odgovarajuća stranica.
+        await Expect(timePage.AttendanceConfigurationHeading)
+            .ToBeVisibleAsync();
+
+        // Proveravamo sve tri poslovne dozvole.
+        await Expect(timePage.ChangeCurrentTimeOption)
+            .ToBeVisibleAsync();
+
+        await Expect(timePage.EditOwnAttendanceOption)
+            .ToBeVisibleAsync();
+
+        await Expect(timePage.ManageSubordinateAttendanceOption)
+            .ToBeVisibleAsync();
+
+        // Svaka dozvola mora imati odgovarajući checkbox/switch.
+        await Expect(timePage.AttendanceConfigurationCheckboxes)
+            .ToHaveCountAsync(3);
+
+        // Koristimo postojeći SaveButton lokator.
+        await Expect(timePage.SaveButton)
+            .ToBeVisibleAsync();
+    }
+
 }

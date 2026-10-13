@@ -315,6 +315,178 @@ public class TimePage
                 new() { Exact = true }
             );
 
+    // Employee Reports stavka iz Reports dropdown menija.
+    public ILocator EmployeeReportsLink =>
+        _page.GetByRole(
+            AriaRole.Menuitem,
+            new() { Name = "Employee Reports", Exact = true }
+        );
+
+    // Naslov Employee Report stranice.
+    public ILocator EmployeeReportHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Employee Report", Exact = true }
+        );
+
+    // Obavezno autocomplete polje Employee Name.
+    public ILocator EmployeeReportEmployeeNameInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Employee Name" })
+            .Locator("input");
+
+    // Prekidač Only Include Approved Timesheets.
+    public ILocator ApprovedTimesheetsOnlyCheckbox =>
+        _page.GetByRole(AriaRole.Checkbox);
+
+    // Vidljivi deo OrangeHRM switch kontrole.
+    // Njega klikćemo jer prekriva originalni checkbox.
+    public ILocator ApprovedTimesheetsOnlySwitch =>
+        _page.Locator("span.oxd-switch-input").First;
+
+    // View dugme na Employee Report formi.
+    public ILocator EmployeeReportViewButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "View", Exact = true }
+        );
+
+    // Rezultat sadrži naziv kupca i projekta,
+    // zato koristimo deo teksta umesto Exact = true.
+    public ILocator EmployeeReportProject(string projectName) =>
+        _page.GetByText(
+            projectName,
+            new() { Exact = false }
+        );
+
+    // Aktivnost prikazana u rezultatu izveštaja.
+    public ILocator EmployeeReportActivity(string activityName) =>
+        _page.GetByText(
+            activityName,
+            new() { Exact = true }
+        );
+
+    // Ukupno trajanje prikazano u Employee Report rezultatu.
+    public ILocator EmployeeReportTotalDuration(string hours) =>
+        _page.GetByText(
+            $"Total Duration (Hours): {hours}",
+            new() { Exact = true }
+        );
+
+    // Stavka Attendance Summary u Reports padajućem meniju.
+    public ILocator AttendanceSummaryLink =>
+        _page.GetByRole(
+            AriaRole.Menuitem,
+            new() { Name = "Attendance Summary", Exact = true }
+        );
+
+    // Naslov otvorenog izveštaja.
+    public ILocator AttendanceSummaryHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new()
+            {
+                Name = "Attendance Total Summary Report",
+                Exact = true
+            }
+        );
+
+    // Employee Name autocomplete polje.
+    public ILocator AttendanceSummaryEmployeeInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Employee Name" })
+            .Locator("input");
+
+    // From datum.
+    public ILocator AttendanceSummaryFromDateInput =>
+        _page.GetByPlaceholder("From", new() { Exact = true });
+
+    // To datum.
+    public ILocator AttendanceSummaryToDateInput =>
+        _page.GetByPlaceholder("To", new() { Exact = true });
+
+    // Rezultat ukupnog vremena.
+    public ILocator AttendanceSummaryHours(string hours) =>
+        _page.GetByText(hours, new() { Exact = true });
+
+    // Punch In/Out stavka padajućeg menija.
+    public ILocator PunchInOutLink =>
+        _page.GetByRole(
+            AriaRole.Menuitem,
+            new() { Name = "Punch In/Out", Exact = true }
+        );
+
+    // Naslov forme kada korisnik nije započeo smenu.
+    public ILocator PunchInHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Punch In", Exact = true }
+        );
+
+    // Naslov forme kada korisnik ima otvorenu smenu.
+    public ILocator PunchOutHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Punch Out", Exact = true }
+        );
+
+    // Opciono polje za napomenu.
+    public ILocator PunchNoteInput =>
+        _page.Locator("textarea");
+
+    // Dugme za početak smene.
+    public ILocator PunchInButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "In", Exact = true }
+        );
+
+    // Dugme za završetak smene.
+    public ILocator PunchOutButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Out", Exact = true }
+        );
+
+    // Configuration stavka u Attendance padajućem meniju.
+    public ILocator AttendanceConfigurationLink =>
+        _page.GetByRole(
+            AriaRole.Menuitem,
+            new() { Name = "Configuration", Exact = true }
+        );
+
+    // Naslov stranice.
+    public ILocator AttendanceConfigurationHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Attendance Configuration", Exact = true }
+        );
+
+    // Prva dozvola: zaposleni može promeniti trenutno vreme.
+    public ILocator ChangeCurrentTimeOption =>
+        _page.GetByText(
+            "Employee can change current time when punching in/out",
+            new() { Exact = true }
+        );
+
+    // Druga dozvola: zaposleni može menjati i brisati svoje zapise.
+    public ILocator EditOwnAttendanceOption =>
+        _page.GetByText(
+            "Employee can edit/delete own attendance records",
+            new() { Exact = true }
+        );
+
+    // Treća dozvola: supervizor upravlja zapisima podređenih.
+    public ILocator ManageSubordinateAttendanceOption =>
+        _page.GetByText(
+            "Supervisor can add/edit/delete attendance records of subordinates",
+            new() { Exact = true }
+        );
+
+    // Tri prava podešena su preko pravih HTML checkbox elemenata.
+    public ILocator AttendanceConfigurationCheckboxes =>
+        _page.GetByRole(AriaRole.Checkbox);
+
     #endregion
 
     #region Actions
@@ -501,6 +673,91 @@ public class TimePage
 
         // Pokušavamo da pokrenemo pregled bez obaveznog datuma.
         await AttendanceViewButton.ClickAsync();
+    }
+
+    // Otvara Employee Report i prikazuje samo odobrene timesheet sate.
+    public async Task OpenApprovedEmployeeReportAsync(
+        string employeeName)
+    {
+        await OpenAsync();
+
+        // Otvaramo Reports meni i biramo Employee Reports.
+        await ReportsMenu.ClickAsync();
+        await EmployeeReportsLink.ClickAsync();
+
+        // Biramo zaposlenog iz autocomplete liste.
+        await EmployeeReportEmployeeNameInput.FillAsync(employeeName);
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = employeeName, Exact = true }
+        ).ClickAsync();
+
+        // Checkbox čitamo radi provere stanja,
+        // ali klik izvršavamo na vidljivom switch elementu.
+        if (!await ApprovedTimesheetsOnlyCheckbox.IsCheckedAsync())
+        {
+            await ApprovedTimesheetsOnlySwitch.ClickAsync();
+        }
+
+        // Generišemo izveštaj.
+        await EmployeeReportViewButton.ClickAsync();
+    }
+
+    // Otvara Attendance Summary, postavlja zaposlenog i period,
+    // a zatim generiše izveštaj.
+    public async Task OpenAttendanceSummaryAsync(
+        string employeeName,
+        string fromDate,
+        string toDate)
+    {
+        await OpenAsync();
+        await ReportsMenu.ClickAsync();
+        await AttendanceSummaryLink.ClickAsync();
+
+        // Employee Name je autocomplete polje.
+        await AttendanceSummaryEmployeeInput.FillAsync(employeeName);
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = employeeName, Exact = true }
+        ).ClickAsync();
+
+        // FillAsync zamenjuje postojeću vrednost datumom testa.
+        await AttendanceSummaryFromDateInput.FillAsync(fromDate);
+        await AttendanceSummaryToDateInput.FillAsync(toDate);
+
+        await EmployeeReportViewButton.ClickAsync();
+    }
+
+    // Otvara Punch In/Out stranicu.
+    public async Task OpenPunchInOutAsync()
+    {
+        await OpenAsync();
+        await AttendanceMenu.ClickAsync();
+        await PunchInOutLink.ClickAsync();
+    }
+
+    // Započinje radnu evidenciju sa napomenom.
+    public async Task PunchInAsync(string note)
+    {
+        await PunchNoteInput.FillAsync(note);
+        await PunchInButton.ClickAsync();
+    }
+
+    // Završava radnu evidenciju sa cleanup napomenom.
+    public async Task PunchOutAsync(string note)
+    {
+        await PunchNoteInput.FillAsync(note);
+        await PunchOutButton.ClickAsync();
+    }
+
+    // Otvara Attendance Configuration bez menjanja podešavanja.
+    public async Task OpenAttendanceConfigurationAsync()
+    {
+        await OpenAsync();
+        await AttendanceMenu.ClickAsync();
+        await AttendanceConfigurationLink.ClickAsync();
     }
 
     #endregion
