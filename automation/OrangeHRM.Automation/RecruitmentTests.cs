@@ -600,4 +600,113 @@ TC_RECRUITMENT_E2E_001_PublicApplicationCanBeShortlisted()
         }
     }
 
+    [Test]
+    public async Task TC_RECRUITMENT_VACANCY_002_UpdateVacancy()
+    {
+        var recruitmentPage =
+            await LoginAndOpenRecruitmentAsync();
+
+        var uniqueCode = Guid.NewGuid()
+            .ToString("N")[..8]
+            .ToUpperInvariant();
+
+        var vacancyName =
+            $"QA Edit Vacancy {uniqueCode}";
+
+        var originalDescription =
+            "Original vacancy description";
+
+        var updatedDescription =
+            "Updated vacancy description";
+
+        var vacancyCreated = false;
+
+        try
+        {
+            // 1. Kreiramo nezavisan privremeni konkurs.
+            await recruitmentPage.OpenVacanciesAsync();
+            await recruitmentPage.OpenAddVacancyFormAsync();
+
+            await recruitmentPage.CreateVacancyAsync(
+                vacancyName,
+                TestSettings.TestJobTitle,
+                TestSettings.TestSupervisorName,
+                "1",
+                originalDescription
+            );
+
+            vacancyCreated = true;
+
+            await Expect(recruitmentPage.EditVacancyHeading)
+                .ToBeVisibleAsync(new() { Timeout = 10000 });
+
+            await Expect(recruitmentPage.VacancyNameInput)
+                .ToHaveValueAsync(vacancyName);
+
+            // 2. Vraćamo se na listu i otvaramo konkurs olovkom.
+            await recruitmentPage.OpenVacanciesAsync();
+
+            await Expect(recruitmentPage.VacancyRow(vacancyName))
+                .ToBeVisibleAsync();
+
+            await recruitmentPage.OpenVacancyDetailsAsync(
+                vacancyName
+            );
+
+            await Expect(recruitmentPage.EditVacancyHeading)
+                .ToBeVisibleAsync();
+
+            // 3. Menjamo broj pozicija i opis konkursa.
+            await recruitmentPage.UpdateVacancyAsync(
+                "2",
+                updatedDescription
+            );
+
+            // Proveravamo trenutno prikazane sačuvane vrednosti.
+            await Expect(recruitmentPage.NumberOfPositionsInput)
+                .ToHaveValueAsync("2");
+
+            await Expect(recruitmentPage.VacancyDescriptionInput)
+                .ToHaveValueAsync(updatedDescription);
+
+            // 4. Napuštamo formu i ponovo je otvaramo.
+            // Ovo potvrđuje persistence, odnosno da su podaci
+            // stvarno sačuvani, a ne samo prikazani u formi.
+            await recruitmentPage.OpenVacanciesAsync();
+
+            await recruitmentPage.OpenVacancyDetailsAsync(
+                vacancyName
+            );
+
+            await Expect(recruitmentPage.NumberOfPositionsInput)
+                .ToHaveValueAsync("2");
+
+            await Expect(recruitmentPage.VacancyDescriptionInput)
+                .ToHaveValueAsync(updatedDescription);
+
+            // 5. Brišemo privremeni konkurs.
+            await recruitmentPage.OpenVacanciesAsync();
+            await recruitmentPage.DeleteVacancyAsync(vacancyName);
+
+            vacancyCreated = false;
+
+            await Expect(recruitmentPage.SuccessfullyDeletedMessage)
+                .ToBeVisibleAsync();
+
+            await Expect(recruitmentPage.VacancyRow(vacancyName))
+                .ToHaveCountAsync(0);
+        }
+        finally
+        {
+            // Ako test padne posle kreiranja,
+            // uklanjamo konkurs da ne ostane testni podatak.
+            if (vacancyCreated)
+            {
+                await CleanupVacancyAsync(
+                    recruitmentPage,
+                    vacancyName
+                );
+            }
+        }
+    }
 }

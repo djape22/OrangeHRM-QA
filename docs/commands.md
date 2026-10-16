@@ -9,6 +9,16 @@
 
    git status --short
 
+### Prikaz poslednjeg Git commit-a
+
+```powershell
+   git log -1 --oneline
+### -1 — prikazuje samo poslednji commit;
+### --oneline — prikazuje skraćeni hash i naziv commit-a;
+###  HEAD -> main — lokalno smo trenutno na grani main;
+### origin/main — GitHub verzija grane je na istom commit-u.
+### Ako su HEAD -> main i origin/main uz isti commit, lokalna i GitHub verzija su sinhronizovane.
+
 #Priprema fajlova za čuvanje:
 
    git add naziv-fajla

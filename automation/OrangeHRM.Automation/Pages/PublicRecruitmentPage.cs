@@ -18,19 +18,27 @@ public class PublicRecruitmentPage
 
     #region Locators
 
-    // Naslov konkursa na javnoj listi.
+    // Naslov konkretnog konkursa na javnoj stranici.
     public ILocator VacancyTitle(string vacancyName) =>
         _page.GetByText(
             vacancyName,
             new() { Exact = true }
         );
 
-    // Dugme koje otvara formu za prijavljivanje.
-    public ILocator ApplyButton =>
-        _page.GetByRole(
-            AriaRole.Button,
-            new() { Name = "Apply", Exact = true }
-        );
+    // Pronalazi celu karticu koja sadrži traženi konkurs.
+    public ILocator VacancyCard(string vacancyName) =>
+        VacancyTitle(vacancyName)
+            .Locator(
+                "xpath=ancestor::div[contains(@class,'orangehrm-vacancy-card')][1]"
+            );
+
+    // Pronalazi Apply dugme samo unutar kartice traženog konkursa.
+    public ILocator ApplyButtonForVacancy(string vacancyName) =>
+        VacancyCard(vacancyName)
+            .GetByRole(
+                AriaRole.Button,
+                new() { Name = "Apply", Exact = true }
+            );
 
     // Naslov forme za prijavu na određeni konkurs.
     public ILocator ApplicationHeading(string vacancyName) =>
@@ -43,7 +51,7 @@ public class PublicRecruitmentPage
             }
         );
 
-    // Polja za puno ime kandidata.
+    // Polja za ime kandidata.
     public ILocator FirstNameInput =>
         _page.GetByPlaceholder(
             "First Name",
@@ -72,7 +80,7 @@ public class PublicRecruitmentPage
     public ILocator ResumeInput =>
         _page.Locator("input[type='file']");
 
-    // Opciono polje Keywords.
+    // Opciono Keywords polje.
     public ILocator KeywordsInput =>
         _page.Locator(".oxd-input-group")
             .Filter(new() { HasText = "Keywords" })
@@ -91,20 +99,21 @@ public class PublicRecruitmentPage
             new() { Name = "Submit", Exact = true }
         );
 
-    // Potvrda da je prijava uspešno poslata.
+    // Naslov modalnog prozora nakon uspešne prijave.
     public ILocator ApplicationReceivedMessage =>
         _page.GetByText(
             "Application Received",
             new() { Exact = true }
         );
 
+    // Tekst potvrde uspešnog slanja prijave.
     public ILocator ApplicationSubmittedMessage =>
-      _page.GetByText(
-          "Your application has been submitted successfully",
-          new() { Exact = true }
-      );
+        _page.GetByText(
+            "Your application has been submitted successfully",
+            new() { Exact = true }
+        );
 
-    // Zatvara modalni prozor nakon uspešne prijave.
+    // Zatvara modalni prozor.
     public ILocator OkButton =>
         _page.GetByRole(
             AriaRole.Button,
@@ -125,10 +134,11 @@ public class PublicRecruitmentPage
         await _page.GotoAsync(jobsUrl);
     }
 
-    // Proverava da je konkurs prikazan i otvara njegovu Apply formu.
-    public async Task OpenApplicationFormAsync(string vacancyName)
+    // Pronalazi određeni konkurs i klikće njegovo Apply dugme.
+    public async Task OpenApplicationFormAsync(
+        string vacancyName)
     {
-        await VacancyTitle(vacancyName).WaitForAsync(
+        await VacancyCard(vacancyName).WaitForAsync(
             new()
             {
                 State = WaitForSelectorState.Visible,
@@ -136,7 +146,7 @@ public class PublicRecruitmentPage
             }
         );
 
-        await ApplyButton.ClickAsync();
+        await ApplyButtonForVacancy(vacancyName).ClickAsync();
     }
 
     // Popunjava i šalje javnu prijavu kandidata.
@@ -154,7 +164,7 @@ public class PublicRecruitmentPage
         await LastNameInput.FillAsync(lastName);
         await EmailInput.FillAsync(email);
 
-        // Playwright direktno postavlja privremeni CV u file input.
+        // Playwright postavlja privremeni CV u file input.
         await ResumeInput.SetInputFilesAsync(resumePath);
 
         await KeywordsInput.FillAsync(keywords);

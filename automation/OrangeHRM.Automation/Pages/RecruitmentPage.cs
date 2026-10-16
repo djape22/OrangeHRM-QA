@@ -267,6 +267,25 @@ public class RecruitmentPage
     public ILocator CandidateHistoryRow(string expectedText) =>
         _page.Locator(".oxd-table-card")
             .Filter(new() { HasText = expectedText });
+
+    // Olovka otvara Edit Vacancy formu konkretnog konkursa.
+    public ILocator EditButtonForVacancy(string vacancyName) =>
+        VacancyRow(vacancyName)
+            .Locator("button:has(i.bi-pencil-fill)");
+
+    // Pronalazi celu karticu koja sadrži naziv traženog konkursa.
+    public ILocator VacancyCard(string vacancyName) =>
+        _page.Locator(".orangehrm-vacancy-card")
+            .Filter(new() { HasText = vacancyName });
+
+    // Apply dugme samo unutar kartice traženog konkursa.
+    public ILocator ApplyButtonForVacancy(string vacancyName) =>
+        VacancyCard(vacancyName)
+            .GetByRole(
+                AriaRole.Button,
+                new() { Name = "Apply", Exact = true }
+            );
+
     #endregion
 
     #region Actions
@@ -434,6 +453,55 @@ public class RecruitmentPage
 
         await ShortlistNotesInput.FillAsync(notes);
         await SaveButton.ClickAsync();
+    }
+
+    // Otvara postojeći konkurs preko ikonice olovke.
+    public async Task OpenVacancyDetailsAsync(string vacancyName)
+    {
+        await EditButtonForVacancy(vacancyName).ClickAsync();
+    }
+
+    // Menja broj pozicija i opis simuliranjem stvarnog unosa
+    // preko tastature, kako bi Vue registrovao sve događaje.
+    public async Task UpdateVacancyAsync(
+        string numberOfPositions,
+        string description)
+    {
+        // Kliknemo polje, označimo postojeću vrednost i brišemo je.
+        await NumberOfPositionsInput.ClickAsync();
+        await NumberOfPositionsInput.PressAsync("Control+A");
+        await NumberOfPositionsInput.PressAsync("Backspace");
+
+        // Unos znak po znak aktivira keyboard/input događaje.
+        await NumberOfPositionsInput.PressSequentiallyAsync(
+            numberOfPositions,
+            new() { Delay = 100 }
+        );
+
+        // Uklanjamo fokus da forma registruje novu vrednost.
+        await NumberOfPositionsInput.PressAsync("Tab");
+
+        await VacancyDescriptionInput.ClickAsync();
+        await VacancyDescriptionInput.PressAsync("Control+A");
+        await VacancyDescriptionInput.PressAsync("Backspace");
+
+        await VacancyDescriptionInput.PressSequentiallyAsync(
+            description,
+            new() { Delay = 20 }
+        );
+
+        await VacancyDescriptionInput.PressAsync("Tab");
+
+        await SaveButton.ClickAsync();
+
+        // Čekamo potvrdu da je backend prihvatio izmenu.
+        await SuccessfullySavedMessage.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
     }
 
     #endregion
