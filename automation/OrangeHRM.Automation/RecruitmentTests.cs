@@ -28,35 +28,86 @@ public class RecruitmentTests : PageTest
         return recruitmentPage;
     }
 
-    // Uklanja privremenog kandidata ako test padne posle kreiranja.
+    // Pouzdano uklanja kandidata ako postoji.
+    // Čeka učitavanje Candidates stranice i reda tabele.
     private async Task CleanupCandidateAsync(
-     RecruitmentPage recruitmentPage,
-     string candidateName)
+        RecruitmentPage recruitmentPage,
+        string candidateName)
     {
         await recruitmentPage.OpenCandidatesAsync();
+
+        await recruitmentPage.CandidatesHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
         await recruitmentPage.ResetFiltersAsync();
 
-        if (await recruitmentPage
-            .CandidateRow(candidateName)
-            .CountAsync() > 0)
+        var candidateRow =
+            recruitmentPage.CandidateRow(candidateName);
+
+        try
         {
-            await recruitmentPage.DeleteCandidateAsync(candidateName);
+            // Čekamo da API učita kandidata u tabelu.
+            await candidateRow.WaitForAsync(
+                new()
+                {
+                    State = WaitForSelectorState.Visible,
+                    Timeout = 5000
+                }
+            );
         }
+        catch (System.TimeoutException)
+        {
+            // Kandidat ne postoji — nema potrebe za brisanjem.
+            return;
+        }
+
+        await recruitmentPage.DeleteCandidateAsync(candidateName);
     }
 
-    // Bezbedno uklanja privremeni konkurs ako test padne.
+    // Pouzdano uklanja konkurs ako postoji.
+    // Čeka učitavanje stranice i reda pre nego što proveri brisanje.
     private async Task CleanupVacancyAsync(
         RecruitmentPage recruitmentPage,
         string vacancyName)
     {
         await recruitmentPage.OpenVacanciesAsync();
 
-        if (await recruitmentPage
-            .VacancyRow(vacancyName)
-            .CountAsync() > 0)
+        // Čekamo da se Vacancies stranica potpuno učita.
+        await recruitmentPage.VacanciesHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        var vacancyRow =
+            recruitmentPage.VacancyRow(vacancyName);
+
+        try
         {
-            await recruitmentPage.DeleteVacancyAsync(vacancyName);
+            // Za razliku od CountAsync(), WaitForAsync čeka da API
+            // učita podatke i da se traženi red pojavi u tabeli.
+            await vacancyRow.WaitForAsync(
+                new()
+                {
+                    State = WaitForSelectorState.Visible,
+                    Timeout = 5000
+                }
+            );
         }
+        catch (System.TimeoutException)
+        {
+            // Konkurs ne postoji — cleanup nema šta da briše.
+            return;
+        }
+
+        await recruitmentPage.DeleteVacancyAsync(vacancyName);
     }
 
     [Test]
