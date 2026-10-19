@@ -369,11 +369,25 @@ public class TimeTests : PageTest
 
         // OrangeHRM prvo otvara tekuću nedelju.
         // Naš odobreni timesheet nalazi se u prethodnoj nedelji.
+        var expectedPeriod = "2026-10-05 to 2026-10-11";
+
+        // Prvi korak: iz tekuće nedelje prelazimo na prethodnu.
         await timePage.OpenPreviousTimesheetPeriodAsync();
 
-        // Proveravamo da je otvoren tačan period.
         await Expect(timePage.TimesheetPeriodInput)
-            .ToHaveValueAsync("2026-10-05 to 2026-10-11");
+            .ToHaveValueAsync(
+                "2026-10-12 to 2026-10-18",
+                new() { Timeout = 10000 }
+            );
+
+        // Drugi korak: otvaramo nedelju sa odobrenim timesheetom.
+        await timePage.OpenPreviousTimesheetPeriodAsync();
+
+        await Expect(timePage.TimesheetPeriodInput)
+            .ToHaveValueAsync(
+                expectedPeriod,
+                new() { Timeout = 10000 }
+            );
 
         // Proveravamo ukupan broj sačuvanih sati.
         await Expect(timePage.TimesheetTotal("40:00"))

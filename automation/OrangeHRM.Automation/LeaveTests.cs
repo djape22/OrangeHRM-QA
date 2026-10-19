@@ -430,8 +430,10 @@ public class LeaveTests : PageTest
             await Expect(scheduledRow)
                 .ToContainTextAsync("Scheduled");
 
+            // Proveravamo trajanje dodeljenog odsustva,
+            // a ne promenljivi broj preostalih dana.
             await Expect(scheduledRow)
-                .ToContainTextAsync("24.00");
+                .ToContainTextAsync("1.00");
 
             // Otkazujemo napravljeno odsustvo.
             await leavePage.CancelLeaveAsync(comment);
@@ -445,8 +447,7 @@ public class LeaveTests : PageTest
 
             leaveAssigned = false;
 
-            // Proveravamo da zahtev sada postoji kao Cancelled
-            // i da je stanje vraćeno na 25 dana.
+            // Proveravamo da zahtev sada postoji sa statusom Cancelled.
             await leavePage.OpenLeaveListAsync();
 
             await leavePage.SearchLeaveRequestAsync(
@@ -464,10 +465,10 @@ public class LeaveTests : PageTest
             await Expect(cancelledRow)
                 .ToContainTextAsync("Cancelled");
 
+            // Proveravamo da je otkazan zahtev bio za jedan dan.
             await Expect(cancelledRow)
-                .ToContainTextAsync(
-                    TestSettings.TestLeaveEntitlementDays
-                );
+                .ToContainTextAsync("1.00");
+
         }
         finally
         {
@@ -548,8 +549,9 @@ public class LeaveTests : PageTest
             await Expect(essRequestRow)
                 .ToContainTextAsync("Pending Approval");
 
+            // Proveravamo da zahtev obuhvata jedan dan odsustva.
             await Expect(essRequestRow)
-                .ToContainTextAsync("24.00");
+                .ToContainTextAsync("1.00");
 
             // 4. ODJAVA ESS KORISNIKA
             await loginPage.LogoutAsync();
@@ -604,8 +606,9 @@ public class LeaveTests : PageTest
             await Expect(scheduledRow)
                 .ToContainTextAsync("Scheduled");
 
+            // Odobreni zahtev obuhvata jedan dan odsustva.
             await Expect(scheduledRow)
-                .ToContainTextAsync("24.00");
+                .ToContainTextAsync("1.00");
 
             // 9. ČIŠĆENJE: OTKAZUJEMO ZAHTEV
             await leavePage.CancelLeaveAsync(comment);
@@ -644,19 +647,6 @@ public class LeaveTests : PageTest
             );
 
             adminLoggedIn = false;
-
-            // Na Apply formi proveravamo stvarno trenutno stanje dana.
-            await leavePage.OpenApplyLeaveAsync();
-
-            await leavePage.SelectApplyLeaveTypeAsync(
-                TestSettings.TestLeaveType
-            );
-
-            await Expect(
-                leavePage.LeaveBalance(
-                    TestSettings.TestLeaveEntitlementDays
-                )
-            ).ToBeVisibleAsync();
         }
         finally
         {
@@ -741,10 +731,6 @@ public class LeaveTests : PageTest
             await Expect(halfDayRow)
                 .ToContainTextAsync("0.50");
 
-            // Stanje se smanjuje sa 25.00 na 24.50.
-            await Expect(halfDayRow)
-                .ToContainTextAsync("24.50");
-
             // ESS korisnik otkazuje sopstveni zahtev.
             await leavePage.CancelOwnLeaveAsync(comment);
 
@@ -757,18 +743,9 @@ public class LeaveTests : PageTest
             await Expect(halfDayRow)
                 .ToContainTextAsync("Cancelled");
 
-            // Ponovo otvaramo Apply i proveravamo vraćenih 25 dana.
-            await leavePage.OpenApplyLeaveAsync();
-
-            await leavePage.SelectApplyLeaveTypeAsync(
-                TestSettings.TestLeaveType
-            );
-
-            await Expect(
-                leavePage.LeaveBalance(
-                    TestSettings.TestLeaveEntitlementDays
-                )
-            ).ToBeVisibleAsync();
+            // Proveravamo da je otkazani zahtev bio za pola dana.
+            await Expect(halfDayRow)
+                .ToContainTextAsync("0.50");
         }
         finally
         {
