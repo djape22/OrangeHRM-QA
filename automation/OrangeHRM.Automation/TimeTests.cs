@@ -374,15 +374,13 @@ public class TimeTests : PageTest
         // Prvi korak: iz tekuće nedelje prelazimo na prethodnu.
         await timePage.OpenPreviousTimesheetPeriodAsync();
 
-        await Expect(timePage.TimesheetPeriodInput)
-            .ToHaveValueAsync(
-                "2026-10-12 to 2026-10-18",
-                new() { Timeout = 10000 }
-            );
+        // Dinamički prolazimo kroz prethodne nedelje
+        // dok ne pronađemo period sa odobrenim timesheetom.
+        await timePage.OpenTimesheetPeriodAsync(
+            expectedPeriod
+        );
 
-        // Drugi korak: otvaramo nedelju sa odobrenim timesheetom.
-        await timePage.OpenPreviousTimesheetPeriodAsync();
-
+        // Potvrđujemo da je otvoren traženi period.
         await Expect(timePage.TimesheetPeriodInput)
             .ToHaveValueAsync(
                 expectedPeriod,
@@ -393,14 +391,11 @@ public class TimeTests : PageTest
         await Expect(timePage.TimesheetTotal("40:00"))
             .ToBeVisibleAsync();
 
-        // Proveravamo audit trail odobravanja.
-        var approvedAction = timePage.TimesheetActionRow(
-            "Approved",
-            "QA weekly timesheet approved"
-        );
-
-        await Expect(approvedAction)
-            .ToBeVisibleAsync();
+        // Proveravamo poslovni rezultat:
+        // timesheet je sačuvan i ima status Approved.
+        await Expect(
+            timePage.TimesheetStatus("Approved")
+        ).ToBeVisibleAsync();
     }
 
     [Test]

@@ -487,6 +487,12 @@ public class TimePage
     public ILocator AttendanceConfigurationCheckboxes =>
         _page.GetByRole(AriaRole.Checkbox);
 
+    // Prikazuje trenutno stanje otvorenog timesheeta.
+    public ILocator TimesheetStatus(string status) =>
+        _page.GetByText(
+            $"Status: {status}",
+            new() { Exact = true }
+        );
     #endregion
 
     #region Actions
@@ -758,6 +764,65 @@ public class TimePage
         await OpenAsync();
         await AttendanceMenu.ClickAsync();
         await AttendanceConfigurationLink.ClickAsync();
+    }
+
+    // Vraća se kroz prethodne nedelje dok ne pronađe
+    // period u kojem se nalazi naš stalni testni timesheet.
+    public async Task OpenTimesheetPeriodAsync(
+        string expectedPeriod,
+        int maximumAttempts = 20)
+    {
+        for (var attempt = 0;
+             attempt < maximumAttempts;
+             attempt++)
+        {
+            var currentPeriod =
+                await TimesheetPeriodInput.InputValueAsync();
+
+            // Traženi period je pronađen.
+            if (currentPeriod == expectedPeriod)
+            {
+                return;
+            }
+
+            // Otvaramo prethodnu nedelju.
+            await OpenPreviousTimesheetPeriodAsync();
+
+            var periodChanged = false;
+
+            // Čekamo da OrangeHRM zaista završi promenu perioda
+            // pre nego što dozvolimo sledeći klik.
+            for (var waitAttempt = 0;
+                 waitAttempt < 100;
+                 waitAttempt++)
+            {
+                var newPeriod =
+                    await TimesheetPeriodInput.InputValueAsync();
+
+                if (newPeriod != currentPeriod)
+                {
+                    periodChanged = true;
+                    break;
+                }
+
+                await _page.WaitForTimeoutAsync(100);
+            }
+
+            if (!periodChanged)
+            {
+                throw new TimeoutException(
+                    "Timesheet period se nije promenio nakon klika."
+                );
+            }
+
+            await _page.WaitForLoadStateAsync(
+                   LoadState.NetworkIdle
+            );
+        }
+
+        throw new InvalidOperationException(
+            $"Timesheet period nije pronađen: {expectedPeriod}"
+        );
     }
 
     #endregion

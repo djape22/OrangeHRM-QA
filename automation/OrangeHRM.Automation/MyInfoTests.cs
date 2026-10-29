@@ -272,13 +272,17 @@ TC_MYINFO_CONTACT_001_MobileChangeIsPersisted()
         }
         finally
         {
-            // Vraćamo se na Contact Details čak i ako test padne.
-            await myInfoPage.OpenAsync();
-            await myInfoPage.OpenContactDetailsAsync();
+            // Test se već nalazi na Contact Details stranici,
+            // zato nije potrebna ponovna navigacija.
 
-            // Vraćamo originalnu vrednost.
+            // Vraćamo originalnu vrednost broja telefona.
             await myInfoPage.UpdateMobileAsync(originalMobile);
 
+            await Expect(myInfoPage.SuccessfullyUpdatedMessage)
+                .ToBeVisibleAsync();
+
+            // Reload potvrđuje da je originalna vrednost
+            // ponovo sačuvana u bazi.
             await Page.ReloadAsync();
 
             await Expect(myInfoPage.MobileInput)
