@@ -286,6 +286,12 @@ public class RecruitmentPage
                 new() { Name = "Apply", Exact = true }
             );
 
+    // Vacancy dropdown na Add Candidate formi.
+    public ILocator CandidateVacancyDropdown =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Vacancy" })
+            .Locator(".oxd-select-text");
+
     #endregion
 
     #region Actions
@@ -495,6 +501,41 @@ public class RecruitmentPage
         await SaveButton.ClickAsync();
 
         // Čekamo potvrdu da je backend prihvatio izmenu.
+        await SuccessfullySavedMessage.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+    }
+
+    // Kreira kandidata i povezuje ga sa određenim konkursom.
+    public async Task CreateCandidateForVacancyAsync(
+        string firstName,
+        string middleName,
+        string lastName,
+        string email,
+        string vacancyName)
+    {
+        await FirstNameInput.FillAsync(firstName);
+        await MiddleNameInput.FillAsync(middleName);
+        await LastNameInput.FillAsync(lastName);
+
+        await CandidateVacancyDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new()
+            {
+                Name = vacancyName,
+                Exact = true
+            }
+        ).ClickAsync();
+
+        await EmailInput.FillAsync(email);
+        await SaveButton.ClickAsync();
+
         await SuccessfullySavedMessage.WaitForAsync(
             new()
             {

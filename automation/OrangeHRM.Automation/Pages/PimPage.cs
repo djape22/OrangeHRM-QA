@@ -179,6 +179,51 @@ public class PimPage
             .Filter(new() { HasText = firstAndMiddleName })
             .Filter(new() { HasText = lastName });
     }
+
+    // Job stavka u meniju profila zaposlenog.
+    public ILocator JobDetailsLink =>
+        _page.GetByRole(
+            AriaRole.Link,
+            new() { Name = "Job", Exact = true }
+        );
+
+    // Dugme za prekid radnog odnosa.
+    public ILocator TerminateEmploymentButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Terminate Employment", Exact = true }
+        );
+
+    // Vidljivi modal za prekid radnog odnosa.
+    public ILocator TerminateEmploymentDialog =>
+        _page.Locator("div[role='dialog']:visible");
+
+    // Datum prekida radnog odnosa unutar modala.
+    public ILocator TerminationDateInput =>
+        TerminateEmploymentDialog.GetByPlaceholder("yyyy-mm-dd");
+
+    // Padajuća lista razloga prekida.
+    public ILocator TerminationReasonDropdown =>
+        TerminateEmploymentDialog.Locator(".oxd-select-text");
+
+    // Polje Note unutar modala.
+    public ILocator TerminationNoteInput =>
+        TerminateEmploymentDialog.Locator("textarea");
+
+    // Save dugme unutar modala.
+    public ILocator TerminationSaveButton =>
+        TerminateEmploymentDialog.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Save", Exact = true }
+        );
+
+    // Dokaz da je zaposleni postao bivši zaposleni.
+    public ILocator ActivateEmploymentButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Activate Employment", Exact = true }
+        );
+
     #endregion
 
     #region Actions
@@ -363,5 +408,66 @@ public class PimPage
     {
         await EditButtonForEmployeeById(employeeId).ClickAsync();
     }
+
+    // Prekida radni odnos trenutno otvorenom zaposlenom
+    // kako bi postao Past Employee.
+    public async Task TerminateEmployeeAsync(
+        string terminationDate,
+        string terminationReason,
+        string note)
+    {
+        await JobDetailsLink.ClickAsync();
+
+        await TerminateEmploymentButton.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        await TerminateEmploymentButton.ClickAsync();
+
+        await TerminateEmploymentDialog.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        await TerminationDateInput.FillAsync(terminationDate);
+
+        await TerminationReasonDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new()
+            {
+                Name = terminationReason,
+                Exact = true
+            }
+        ).ClickAsync();
+
+        await TerminationNoteInput.FillAsync(note);
+        await TerminationSaveButton.ClickAsync();
+
+        await TerminateEmploymentDialog.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Hidden,
+                Timeout = 10000
+            }
+        );
+
+        await ActivateEmploymentButton.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+    }
+
     #endregion
 }
