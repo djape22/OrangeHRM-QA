@@ -1,0 +1,43 @@
+name: OrangeHRM QA CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Restore and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.302"
+
+      - name: Display .NET version
+        run: dotnet --version
+
+      - name: Restore dependencies
+        run: >
+          dotnet restore
+          automation/OrangeHRM.Automation/OrangeHRM.Automation.csproj
+
+      - name: Build automation project
+        run: >
+          dotnet build
+          automation/OrangeHRM.Automation/OrangeHRM.Automation.csproj
+          --configuration Release
+          --no-restore
