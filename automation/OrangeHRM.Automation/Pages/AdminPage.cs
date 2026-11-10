@@ -131,7 +131,54 @@ public class AdminPage
          .Filter(new() { HasText = "Successfully Updated" });
     #endregion
 
+    // Job dropdown u gornjoj Admin navigaciji.
+    public ILocator JobMenu =>
+        _page.Locator(".oxd-topbar-body-nav-tab-item")
+            .Filter(new() { HasText = "Job" });
 
+    // Job Titles opcija iz Job dropdown menija.
+    public ILocator JobTitlesLink =>
+        _page.GetByRole(
+            AriaRole.Menuitem,
+            new() { Name = "Job Titles", Exact = true }
+        );
+
+    // Employment Status opcija iz Job dropdown menija.
+    public ILocator EmploymentStatusLink =>
+        _page.GetByRole(
+            AriaRole.Menuitem,
+            new() { Name = "Employment Status", Exact = true }
+        );
+
+    public ILocator JobTitlesHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Job Titles", Exact = true }
+        );
+
+    public ILocator EmploymentStatusHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Employment Status", Exact = true }
+        );
+
+    public ILocator JobTitleNameInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Job Title" })
+            .Locator("input");
+
+    public ILocator EmploymentStatusNameInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Name" })
+            .Locator("input");
+
+    public ILocator JobTitleRow(string jobTitle) =>
+        _page.Locator(".oxd-table-card")
+            .Filter(new() { HasText = jobTitle });
+
+    public ILocator EmploymentStatusRow(string statusName) =>
+        _page.Locator(".oxd-table-card")
+            .Filter(new() { HasText = statusName });
 
     #region Actions
 
@@ -216,6 +263,54 @@ public class AdminPage
     {
         await DeleteButtonForUser(username).ClickAsync();
         await ConfirmDeleteButton.ClickAsync();
+    }
+
+    // Otvara Job Titles listu.
+    public async Task OpenJobTitlesAsync()
+    {
+        await OpenAsync();
+        await JobMenu.ClickAsync();
+        await JobTitlesLink.ClickAsync();
+
+        await JobTitlesHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+    }
+
+    // Kreira Job Title sa prosleđenim nazivom.
+    public async Task CreateJobTitleAsync(string jobTitle)
+    {
+        await AddButton.ClickAsync();
+        await JobTitleNameInput.FillAsync(jobTitle);
+        await SaveButton.ClickAsync();
+    }
+
+    // Otvara Employment Status listu.
+    public async Task OpenEmploymentStatusesAsync()
+    {
+        await OpenAsync();
+        await JobMenu.ClickAsync();
+        await EmploymentStatusLink.ClickAsync();
+
+        await EmploymentStatusHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+    }
+
+    // Kreira Employment Status sa prosleđenim nazivom.
+    public async Task CreateEmploymentStatusAsync(string statusName)
+    {
+        await AddButton.ClickAsync();
+        await EmploymentStatusNameInput.FillAsync(statusName);
+        await SaveButton.ClickAsync();
     }
 
     #endregion

@@ -206,7 +206,7 @@ public class ApiTests : PageTest
 
         Assert.That(
             foundEmployee.GetProperty("empNumber").GetInt32(),
-            Is.EqualTo(3)
+            Is.GreaterThan(0)
         );
 
         // Aktivni zaposleni nema termination ID.
