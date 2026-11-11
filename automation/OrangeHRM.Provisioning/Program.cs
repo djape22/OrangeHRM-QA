@@ -19,7 +19,8 @@ await using var browser =
     await playwright.Chromium.LaunchAsync(
         new()
         {
-            Headless = true
+            Headless = false,
+            SlowMo = 500
         }
     );
 
@@ -29,6 +30,7 @@ var page =
 var loginPage = new LoginPage(page);
 var timePage = new TimePage(page);
 var claimPage = new ClaimPage(page);
+var leavePage = new LeavePage(page);
 
 var pimPage = new PimPage(page);
 var adminPage = new AdminPage(page);
@@ -69,6 +71,21 @@ await EnsureTimesheetPeriodAsync();
 // Kreiramo osnovne Time podatke.
 await EnsureCustomerAsync();
 await EnsureProjectAsync();
+
+await EnsureProjectActivityAsync();
+
+await EnsureLeavePeriodAsync();
+
+// Kreiramo osnovne Leave podatke.
+await EnsureLeaveTypeAsync();
+
+await EnsureLeaveEntitlementAsync(
+    TestSettings.TestEmployeeName
+);
+
+await EnsureLeaveEntitlementAsync(
+    TestSettings.EssEmployeeName
+);
 
 // Otvaramo Claim modul pre korišćenja Configuration menija.
 await claimPage.OpenAsync();
@@ -175,7 +192,6 @@ async Task EnsureEmploymentStatusAsync()
 }
 
 // Kreira kupca samo ako jos ne postoji.
-// Kreira kupca samo ako jos ne postoji.
 async Task EnsureCustomerAsync()
 {
     await timePage.OpenCustomersAsync();
@@ -254,7 +270,170 @@ async Task EnsureProjectAsync()
     );
 }
 
-// Kreira Claim Event samo ako jos ne postoji.
+// Kreira aktivnost unutar projekta samo ako jos ne postoji.
+async Task EnsureProjectActivityAsync()
+{
+    await timePage.OpenProjectDetailsAsync(
+        TestSettings.TestProjectName
+    );
+
+    if (await RecordExistsAsync(
+            timePage.ProjectActivityRow(
+                TestSettings.TestProjectActivity
+            )
+        ))
+    {
+        Console.WriteLine(
+            $"Project activity already exists: " +
+            $"{TestSettings.TestProjectActivity}"
+        );
+
+        return;
+    }
+
+    await timePage.CreateProjectActivityAsync(
+        TestSettings.TestProjectName,
+        TestSettings.TestProjectActivity
+    );
+
+    Console.WriteLine(
+        $"Created project activity: " +
+        $"{TestSettings.TestProjectActivity}"
+    );
+}
+
+// Na praznoj instalaciji definiše godišnji Leave period.
+async Task EnsureLeavePeriodAsync()
+{
+    await leavePage.LeaveMenu.ClickAsync();
+
+    var leavePeriodHeading =
+        page.GetByText(
+            "Leave Period",
+            new() { Exact = true }
+        );
+
+    if (await leavePeriodHeading.IsVisibleAsync())
+    {
+        // Podrazumevani period je January 01 - December 31.
+        await page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Save", Exact = true }
+        ).ClickAsync();
+
+        Console.WriteLine(
+            "Leave period configured: January 01 - December 31."
+        );
+    }
+    else
+    {
+        Console.WriteLine(
+            "Leave period is already configured."
+        );
+    }
+
+    await leavePage.ConfigureMenu.WaitForAsync(
+        new()
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 10000
+        }
+    );
+}
+
+// Kreira Leave Type samo ako jos ne postoji.
+async Task EnsureLeaveTypeAsync()
+{
+    await leavePage.OpenLeaveTypesAsync();
+
+    if (await RecordExistsAsync(
+            leavePage.LeaveTypeRow(
+                TestSettings.TestLeaveType
+            )
+        ))
+    {
+        Console.WriteLine(
+            $"Leave type already exists: " +
+            $"{TestSettings.TestLeaveType}"
+        );
+
+        return;
+    }
+
+    await leavePage.OpenAddLeaveTypeFormAsync();
+
+    await leavePage.CreateLeaveTypeAsync(
+        TestSettings.TestLeaveType
+    );
+
+    await leavePage.SuccessfullySavedMessage.WaitForAsync(
+        new()
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 10000
+        }
+    );
+
+    Console.WriteLine(
+        $"Created leave type: {TestSettings.TestLeaveType}"
+    );
+}
+
+// Dodeljuje dane odsustva samo ako entitlement jos ne postoji.
+async Task EnsureLeaveEntitlementAsync(string employeeName)
+{
+    await leavePage.OpenEmployeeEntitlementsAsync();
+
+    await leavePage.SearchEmployeeEntitlementsAsync(
+        employeeName,
+        TestSettings.TestLeaveType
+    );
+
+    if (await RecordExistsAsync(
+            leavePage.EntitlementRow(
+                TestSettings.TestLeaveType
+            )
+        ))
+    {
+        Console.WriteLine(
+            $"Leave entitlement already exists: {employeeName}"
+        );
+
+        return;
+    }
+
+    await leavePage.OpenAddEntitlementsAsync();
+
+    await leavePage.CreateEntitlementAsync(
+        employeeName,
+        TestSettings.TestLeaveType,
+        TestSettings.TestLeaveEntitlementDays
+    );
+
+    // Proveravamo stvarno stanje umesto kratkotrajne toast poruke.
+    await leavePage.OpenEmployeeEntitlementsAsync();
+
+    await leavePage.SearchEmployeeEntitlementsAsync(
+        employeeName,
+        TestSettings.TestLeaveType
+    );
+
+    await leavePage.TotalEntitlement(
+        TestSettings.TestLeaveEntitlementDays
+    ).WaitForAsync(
+        new()
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 10000
+        }
+    );
+
+    Console.WriteLine(
+        $"Created leave entitlement: {employeeName} - " +
+        $"{TestSettings.TestLeaveEntitlementDays} days"
+    );
+}
+
 // Kreira Claim Event samo ako jos ne postoji.
 async Task EnsureClaimEventAsync()
 {

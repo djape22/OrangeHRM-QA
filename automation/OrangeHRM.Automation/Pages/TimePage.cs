@@ -188,6 +188,28 @@ public class TimePage
         _page.Locator(".oxd-table-card")
             .Filter(new() { HasText = activityName });
 
+    // Otvoren modalni prozor za dodavanje aktivnosti.
+    public ILocator AddActivityDialog =>
+        _page.Locator("div[role='dialog']:visible");
+
+    // Naslov modala za dodavanje aktivnosti.
+    public ILocator AddActivityHeading =>
+    AddActivityDialog.GetByText(
+        "Add Project Activity",
+        new() { Exact = true }
+    );
+
+    // Polje Name unutar modala.
+    public ILocator ActivityNameInput =>
+        AddActivityDialog.Locator("input");
+
+    // Save dugme samo unutar modala.
+    public ILocator ActivitySaveButton =>
+        AddActivityDialog.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Save", Exact = true }
+        );
+
     // Polje za izbor zaposlenog na Employee Timesheets stranici.
     public ILocator TimesheetEmployeeNameInput =>
         _page.Locator(".oxd-input-group")
@@ -609,6 +631,51 @@ public class TimePage
     {
         await OpenProjectsAsync();
         await EditButtonForProject(projectName).ClickAsync();
+    }
+
+    // Kreira novu aktivnost unutar postojećeg projekta.
+    public async Task CreateProjectActivityAsync(
+        string projectName,
+        string activityName)
+    {
+        await OpenProjectDetailsAsync(projectName);
+
+        await EditProjectHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        await AddButton.Last.ClickAsync();
+
+        await AddActivityHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        await ActivityNameInput.FillAsync(activityName);
+        await ActivitySaveButton.ClickAsync();
+
+        await AddActivityDialog.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Hidden,
+                Timeout = 10000
+            }
+        );
+
+        await ProjectActivityRow(activityName).WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
     }
 
     // Otvara timesheet izabranog zaposlenog.

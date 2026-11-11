@@ -101,6 +101,24 @@ public class LeavePage
         _page.Locator(".oxd-topbar-body-nav-tab-link")
             .Filter(new() { HasText = "Employee Entitlements" });
 
+    // Stavka Add Entitlements iz Entitlements menija.
+    public ILocator AddEntitlementsLink =>
+        _page.Locator(".oxd-topbar-body-nav-tab-link")
+            .Filter(new() { HasText = "Add Entitlements" });
+
+    // Naslov forme za dodelu dana odsustva.
+    public ILocator AddLeaveEntitlementHeading =>
+        _page.GetByText(
+            "Add Leave Entitlement",
+            new() { Exact = true }
+        );
+
+    // Polje za broj dodeljenih dana.
+    public ILocator EntitlementDaysInput =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Entitlement" })
+            .Locator("input");
+
     // Naslov stranice na kojoj pretražujemo dodeljena prava.
     public ILocator LeaveEntitlementsHeading =>
         _page.GetByRole(
@@ -417,8 +435,26 @@ public class LeavePage
 
     public async Task OpenLeaveTypesAsync()
     {
+        await LeaveMenu.ClickAsync();
+
+        await ConfigureMenu.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
         await ConfigureMenu.ClickAsync();
         await LeaveTypesLink.ClickAsync();
+
+        await LeaveTypesHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
     }
 
     public async Task OpenAddLeaveTypeFormAsync()
@@ -446,11 +482,110 @@ public class LeavePage
         );
     }
 
+    // Otvara formu za dodavanje Leave Entitlement-a.
+    public async Task OpenAddEntitlementsAsync()
+    {
+        await LeaveMenu.ClickAsync();
+
+        await EntitlementsMenu.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        await EntitlementsMenu.ClickAsync();
+        await AddEntitlementsLink.ClickAsync();
+
+        await AddLeaveEntitlementHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+    }
+
+    // Dodeljuje dane odsustva izabranom zaposlenom.
+    public async Task CreateEntitlementAsync(
+        string employeeName,
+        string leaveType,
+        string days)
+    {
+        await EntitlementEmployeeNameInput.FillAsync(employeeName);
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = employeeName }
+        ).ClickAsync();
+
+        await EntitlementLeaveTypeDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = leaveType, Exact = true }
+        ).ClickAsync();
+
+        await EntitlementDaysInput.FillAsync(days);
+        await SaveButton.ClickAsync();
+
+        var confirmationDialog =
+            _page.Locator("div[role='dialog']:visible")
+                .Filter(new() { HasText = "Updating Entitlement" });
+
+        try
+        {
+            await confirmationDialog.WaitForAsync(
+                new()
+                {
+                    State = WaitForSelectorState.Visible,
+                    Timeout = 3000
+                }
+            );
+
+            await confirmationDialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Confirm", Exact = true }
+            ).ClickAsync();
+
+            await confirmationDialog.WaitForAsync(
+                new()
+                {
+                    State = WaitForSelectorState.Hidden,
+                    Timeout = 10000
+                }
+            );
+        }
+        catch (TimeoutException)
+        {
+            // Novi entitlement ne prikazuje prozor za potvrdu.
+        }
+    }
+
     // Otvara Entitlements meni i bira Employee Entitlements.
     public async Task OpenEmployeeEntitlementsAsync()
     {
+        await LeaveMenu.ClickAsync();
+
+        await EntitlementsMenu.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
         await EntitlementsMenu.ClickAsync();
         await EmployeeEntitlementsLink.ClickAsync();
+
+        await LeaveEntitlementsHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
     }
 
     // Pretražuje entitlement određenog zaposlenog i Leave Type-a.
@@ -710,6 +845,29 @@ public class LeavePage
         ).ClickAsync();
 
         await SaveButton.ClickAsync();
+
+        var confirmButton =
+    _page.GetByRole(
+        AriaRole.Button,
+        new() { Name = "Confirm", Exact = true }
+    );
+
+        try
+        {
+            await confirmButton.WaitForAsync(
+                new()
+                {
+                    State = WaitForSelectorState.Visible,
+                    Timeout = 3000
+                }
+            );
+
+            await confirmButton.ClickAsync();
+        }
+        catch (TimeoutException)
+        {
+            // Ako entitlement nije ranije postojao, potvrda se ne prikazuje.
+        }
     }
 
     // Briše praznik i čeka da nestane iz liste.
