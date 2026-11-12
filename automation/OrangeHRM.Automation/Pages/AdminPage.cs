@@ -150,6 +150,59 @@ public class AdminPage
             new() { Name = "Employment Status", Exact = true }
         );
 
+    // Organization meni u gornjoj Admin navigaciji.
+    public ILocator OrganizationMenu =>
+        _page.Locator(".oxd-topbar-body-nav-tab-item")
+            .Filter(new() { HasText = "Organization" });
+
+    // Structure opcija iz Organization menija.
+    public ILocator StructureLink =>
+        _page.Locator(".oxd-topbar-body-nav-tab-link")
+            .Filter(new() { HasText = "Structure" });
+
+    // Naslov Organization Structure stranice.
+    public ILocator OrganizationStructureHeading =>
+        _page.GetByText(
+            "Organization Structure",
+            new() { Exact = true }
+        );
+
+    // Checkbox koji kontroliše Edit režim.
+    public ILocator OrganizationEditCheckbox =>
+        _page.Locator("input[type='checkbox']");
+
+    // Vidljivi deo Edit prekidača.
+    public ILocator OrganizationEditSwitch =>
+        OrganizationEditCheckbox.Locator(
+            "xpath=following-sibling::span[contains(@class,'oxd-switch-input')]"
+        );
+
+    // Red organizacione jedinice.
+    public ILocator OrganizationUnit(string unitName) =>
+     _page.Locator(".oxd-tree-node-content")
+         .Filter(new() { HasText = unitName });
+
+    // Vidljivi modal za dodavanje jedinice.
+    public ILocator AddOrganizationUnitDialog =>
+        _page.Locator("div[role='dialog']:visible")
+            .Filter(new() { HasText = "Add Organization Unit" });
+
+    // Polje Unit Id unutar modala.
+    public ILocator OrganizationUnitIdInput =>
+        AddOrganizationUnitDialog.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Unit Id" })
+            .Locator("input");
+
+    // Polje Name unutar modala.
+    public ILocator OrganizationUnitNameInput =>
+        AddOrganizationUnitDialog.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Name" })
+            .Locator("input");
+
+    // Description unutar modala.
+    public ILocator OrganizationUnitDescriptionInput =>
+        AddOrganizationUnitDialog.Locator("textarea");
+
     public ILocator JobTitlesHeading =>
         _page.GetByRole(
             AriaRole.Heading,
@@ -311,6 +364,81 @@ public class AdminPage
         await AddButton.ClickAsync();
         await EmploymentStatusNameInput.FillAsync(statusName);
         await SaveButton.ClickAsync();
+    }
+
+    // Otvara Admin Organization Structure stranicu.
+    public async Task OpenOrganizationStructureAsync()
+    {
+        await OpenAsync();
+
+        await OrganizationMenu.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        await OrganizationMenu.ClickAsync();
+        await StructureLink.ClickAsync();
+
+        await OrganizationStructureHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+    }
+
+    // Kreira novu organizacionu jedinicu ispod glavne organizacije.
+    public async Task CreateOrganizationUnitAsync(
+        string unitId,
+        string unitName,
+        string description)
+    {
+        if (!await OrganizationEditCheckbox.IsCheckedAsync())
+        {
+            await OrganizationEditSwitch.ClickAsync();
+        }
+
+        await _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Add" }
+        ).Last.ClickAsync();
+
+        await AddOrganizationUnitDialog.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        await OrganizationUnitIdInput.FillAsync(unitId);
+        await OrganizationUnitNameInput.FillAsync(unitName);
+        await OrganizationUnitDescriptionInput.FillAsync(description);
+
+        await AddOrganizationUnitDialog.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Save", Exact = true }
+        ).ClickAsync();
+
+        await AddOrganizationUnitDialog.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Hidden,
+                Timeout = 10000
+            }
+        );
+
+        await OrganizationUnit(unitName).WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
     }
 
     #endregion

@@ -187,6 +187,100 @@ public class PimPage
             new() { Name = "Job", Exact = true }
         );
 
+    // Report-to stavka u meniju profila zaposlenog.
+    public ILocator ReportToLink =>
+        _page.GetByRole(
+            AriaRole.Link,
+            new() { Name = "Report-to", Exact = true }
+        );
+
+    // Naslov Report-to stranice.
+    public ILocator ReportToHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Report to", Exact = true }
+        );
+
+    // Naslov tabele dodeljenih supervizora.
+    public ILocator AssignedSupervisorsHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Assigned Supervisors", Exact = true }
+        );
+
+    // Add dugme koje pripada sekciji Assigned Supervisors.
+    public ILocator AddSupervisorButton =>
+     AssignedSupervisorsHeading
+         .Locator("xpath=following::button[1]");
+
+    // Naslov otvorene forme za dodavanje supervizora.
+    public ILocator AddSupervisorHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Add Supervisor", Exact = true }
+        );
+
+    // Forma koja se nalazi odmah posle naslova Add Supervisor.
+    public ILocator AddSupervisorForm =>
+        AddSupervisorHeading.Locator("xpath=following::form[1]");
+
+    // Polje Name u Add Supervisor formi.
+    public ILocator SupervisorEmployeeNameInput =>
+        AddSupervisorForm.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Name" })
+            .Locator("input");
+
+    // Reporting Method padajuća lista.
+    public ILocator ReportingMethodDropdown =>
+        AddSupervisorForm.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Reporting Method" })
+            .Locator(".oxd-select-text");
+
+    // Save dugme u Add Supervisor formi.
+    public ILocator SupervisorSaveButton =>
+        AddSupervisorForm.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Save", Exact = true }
+        );
+
+    // Red dodeljenog supervizora.
+    public ILocator SupervisorRow(string supervisorName) =>
+        _page.Locator(".oxd-table-card")
+            .Filter(new() { HasText = supervisorName });
+
+    // Naslov Job Details stranice zaposlenog.
+    public ILocator JobDetailsHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Job Details", Exact = true }
+        );
+
+    // Job Title na profilu zaposlenog.
+    public ILocator EmployeeJobTitleDropdown =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Job Title" })
+            .Locator(".oxd-select-text");
+
+    // Employment Status na profilu zaposlenog.
+    public ILocator EmployeeEmploymentStatusDropdown =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Employment Status" })
+            .Locator(".oxd-select-text");
+
+    // Sub Unit na profilu zaposlenog.
+    public ILocator EmployeeSubUnitDropdown =>
+        _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Sub Unit" })
+            .Locator(".oxd-select-text");
+
+    // Save dugme na Job Details formi.
+    public ILocator JobDetailsSaveButton =>
+        _page.Locator("form")
+            .GetByRole(
+                AriaRole.Button,
+                new() { Name = "Save", Exact = true }
+            );
+
     // Dugme za prekid radnog odnosa.
     public ILocator TerminateEmploymentButton =>
         _page.GetByRole(
@@ -407,6 +501,120 @@ public class PimPage
     public async Task OpenEmployeeDetailsByIdAsync(string employeeId)
     {
         await EditButtonForEmployeeById(employeeId).ClickAsync();
+    }
+
+    // Otvara Report-to sekciju trenutno izabranog zaposlenog.
+    public async Task OpenReportToAsync()
+    {
+        await ReportToLink.ClickAsync();
+
+        await ReportToHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        await AssignedSupervisorsHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+    }
+
+    // Dodaje supervizora trenutno otvorenom zaposlenom.
+    public async Task AddSupervisorAsync(
+        string supervisorName,
+        string reportingMethod)
+    {
+        await AddSupervisorButton.ClickAsync();
+
+        await AddSupervisorHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        await SupervisorEmployeeNameInput.FillAsync(supervisorName);
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = supervisorName, Exact = true }
+        ).ClickAsync();
+
+        await ReportingMethodDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = reportingMethod, Exact = true }
+        ).ClickAsync();
+
+        await SupervisorSaveButton.ClickAsync();
+
+        await SupervisorRow(supervisorName).WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+    }
+
+    // Otvara Job Details trenutno izabranog zaposlenog.
+    public async Task OpenJobDetailsAsync()
+    {
+        await JobDetailsLink.ClickAsync();
+
+        await JobDetailsHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+    }
+
+    // Dodeljuje radne podatke trenutno otvorenom zaposlenom.
+    public async Task UpdateJobDetailsAsync(
+        string jobTitle,
+        string employmentStatus,
+        string subUnit)
+    {
+        await EmployeeJobTitleDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = jobTitle, Exact = true }
+        ).ClickAsync();
+
+        await EmployeeEmploymentStatusDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = employmentStatus, Exact = true }
+        ).ClickAsync();
+
+        await EmployeeSubUnitDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = subUnit, Exact = true }
+        ).ClickAsync();
+
+        await JobDetailsSaveButton.ClickAsync();
+
+        await SuccessfullyUpdatedMessage.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
     }
 
     // Prekida radni odnos trenutno otvorenom zaposlenom

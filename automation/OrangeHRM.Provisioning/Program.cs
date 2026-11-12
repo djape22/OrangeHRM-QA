@@ -19,8 +19,7 @@ await using var browser =
     await playwright.Chromium.LaunchAsync(
         new()
         {
-            Headless = false,
-            SlowMo = 500
+            Headless = true
         }
     );
 
@@ -47,6 +46,8 @@ await loginPage.LoginAsync(
 await EnsureJobTitleAsync();
 await EnsureEmploymentStatusAsync();
 
+await EnsureOrganizationUnitAsync();
+
 // Kreiramo stalne zaposlene potrebne testovima.
 await EnsureEmployeeAsync(
     "QA",
@@ -61,6 +62,11 @@ await EnsureEmployeeAsync(
     "Tester",
     "QA-ESS-002"
 );
+
+// Dodeljujemo radne podatke stalnom testnom zaposlenom.
+await EnsureEmployeeJobDetailsAsync();
+
+await EnsureEmployeeSupervisorAsync();
 
 // Kreiramo ESS nalog povezan sa zaposlenom Anom.
 await EnsureEssUserAsync();
@@ -188,6 +194,36 @@ async Task EnsureEmploymentStatusAsync()
     Console.WriteLine(
         $"Created employment status: " +
         $"{TestSettings.TestEmploymentStatus}"
+    );
+}
+
+// Kreira QA Department samo ako jos ne postoji.
+async Task EnsureOrganizationUnitAsync()
+{
+    await adminPage.OpenOrganizationStructureAsync();
+
+    if (await RecordExistsAsync(
+            adminPage.OrganizationUnit(
+                TestSettings.TestSubUnit
+            )
+        ))
+    {
+        Console.WriteLine(
+            $"Organization unit already exists: " +
+            $"{TestSettings.TestSubUnit}"
+        );
+
+        return;
+    }
+
+    await adminPage.CreateOrganizationUnitAsync(
+        "QA",
+        TestSettings.TestSubUnit,
+        "Department for automated QA testing."
+    );
+
+    Console.WriteLine(
+        $"Created organization unit: {TestSettings.TestSubUnit}"
     );
 }
 
@@ -612,6 +648,120 @@ async Task EnsureEmployeeAsync(
     Console.WriteLine(
         $"Created employee: {firstName} {middleName} " +
         $"{lastName} ({employeeId})"
+    );
+}
+
+// Dodeljuje Job Title, Employment Status i Sub Unit testnom zaposlenom.
+async Task EnsureEmployeeJobDetailsAsync()
+{
+    await pimPage.OpenAsync();
+
+    await pimPage.SearchByEmployeeIdAsync(
+        TestSettings.TestEmployeeId
+    );
+
+    var employeeRow =
+        pimPage.EmployeeRowById(TestSettings.TestEmployeeId);
+
+    await employeeRow.WaitForAsync(
+        new()
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 10000
+        }
+    );
+
+    await pimPage.OpenEmployeeDetailsByIdAsync(
+        TestSettings.TestEmployeeId
+    );
+
+    await pimPage.OpenJobDetailsAsync();
+
+    var currentJobTitle =
+        (await pimPage.EmployeeJobTitleDropdown.InnerTextAsync())
+        .Trim();
+
+    var currentEmploymentStatus =
+        (await pimPage.EmployeeEmploymentStatusDropdown.InnerTextAsync())
+        .Trim();
+
+    var currentSubUnit =
+        (await pimPage.EmployeeSubUnitDropdown.InnerTextAsync())
+        .Trim();
+
+    if (currentJobTitle == TestSettings.TestJobTitle &&
+        currentEmploymentStatus ==
+            TestSettings.TestEmploymentStatus &&
+        currentSubUnit == TestSettings.TestSubUnit)
+    {
+        Console.WriteLine(
+            $"Employee job details already configured: " +
+            $"{TestSettings.TestEmployeeId}"
+        );
+
+        return;
+    }
+
+    await pimPage.UpdateJobDetailsAsync(
+        TestSettings.TestJobTitle,
+        TestSettings.TestEmploymentStatus,
+        TestSettings.TestSubUnit
+    );
+
+    Console.WriteLine(
+        $"Configured employee job details: " +
+        $"{TestSettings.TestEmployeeId}"
+    );
+}
+
+// Dodeljuje supervizora stalnom testnom zaposlenom.
+async Task EnsureEmployeeSupervisorAsync()
+{
+    await pimPage.OpenAsync();
+
+    await pimPage.SearchByEmployeeIdAsync(
+        TestSettings.TestEmployeeId
+    );
+
+    var employeeRow =
+        pimPage.EmployeeRowById(TestSettings.TestEmployeeId);
+
+    await employeeRow.WaitForAsync(
+        new()
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 10000
+        }
+    );
+
+    await pimPage.OpenEmployeeDetailsByIdAsync(
+        TestSettings.TestEmployeeId
+    );
+
+    await pimPage.OpenReportToAsync();
+
+    if (await RecordExistsAsync(
+            pimPage.SupervisorRow(
+                TestSettings.TestSupervisorName
+            )
+        ))
+    {
+        Console.WriteLine(
+            $"Employee supervisor already configured: " +
+            $"{TestSettings.TestSupervisorName}"
+        );
+
+        return;
+    }
+
+    await pimPage.AddSupervisorAsync(
+        TestSettings.TestSupervisorName,
+        "Direct"
+    );
+
+    Console.WriteLine(
+        $"Configured employee supervisor: " +
+        $"{TestSettings.TestSupervisorName}"
     );
 }
 
