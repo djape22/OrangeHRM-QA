@@ -339,6 +339,7 @@ async Task EnsureProjectActivityAsync()
 }
 
 // Na praznoj instalaciji definiše godišnji Leave period.
+// Na praznoj instalaciji definiše godišnji Leave period.
 async Task EnsureLeavePeriodAsync()
 {
     await leavePage.LeaveMenu.ClickAsync();
@@ -347,6 +348,19 @@ async Task EnsureLeavePeriodAsync()
         page.GetByText(
             "Leave Period",
             new() { Exact = true }
+        );
+
+    // Čekamo ili početnu Leave Period formu
+    // ili kompletnu Leave navigaciju.
+    await leavePeriodHeading
+        .Or(leavePage.ConfigureMenu)
+        .First
+        .WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 30000
+            }
         );
 
     if (await leavePeriodHeading.IsVisibleAsync())
@@ -368,15 +382,15 @@ async Task EnsureLeavePeriodAsync()
         );
     }
 
+    // Posle čuvanja čekamo kompletnu Leave navigaciju.
     await leavePage.ConfigureMenu.WaitForAsync(
         new()
         {
             State = WaitForSelectorState.Visible,
-            Timeout = 10000
+            Timeout = 30000
         }
     );
 }
-
 // Kreira Leave Type samo ako jos ne postoji.
 async Task EnsureLeaveTypeAsync()
 {
