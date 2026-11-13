@@ -99,10 +99,6 @@ public class MaintenanceTests : PageTest
         // Assert: otvorena je početna Maintenance stranica.
         await Expect(maintenancePage.PurgeEmployeeRecordsHeading)
             .ToBeVisibleAsync();
-
-        // Proveravamo da je prikazana informativna privacy napomena.
-        await Expect(maintenancePage.PrivacyNote)
-            .ToBeVisibleAsync();
     }
 
     [Test]

@@ -274,9 +274,47 @@ public class ApiTests : PageTest
         // Arrange
         await LoginAsync();
 
+        // Prvo pronalazimo stvarni interni empNumber zaposlenog.
+        var employeesEndpoint =
+            $"{TestSettings.BaseUrl}/web/index.php/api/v2/pim/employees" +
+            "?limit=50" +
+            "&offset=0" +
+            "&model=detailed" +
+            "&includeEmployees=onlyCurrent";
+
+        var employeesResponse =
+            await Page.APIRequest.GetAsync(employeesEndpoint);
+
+        Assert.That(employeesResponse.Status, Is.EqualTo(200));
+
+        var employeesJson =
+            await employeesResponse.JsonAsync();
+
+        Assert.That(employeesJson.HasValue, Is.True);
+
+        var employees =
+            employeesJson!.Value.GetProperty("data");
+
+        int? employeeNumber = null;
+
+        foreach (var employee in employees.EnumerateArray())
+        {
+            if (employee.GetProperty("employeeId").GetString() ==
+                TestSettings.TestEmployeeId)
+            {
+                employeeNumber =
+                    employee.GetProperty("empNumber").GetInt32();
+
+                break;
+            }
+        }
+
+        Assert.That(employeeNumber.HasValue, Is.True);
+
         var endpoint =
             $"{TestSettings.BaseUrl}" +
-            "/web/index.php/api/v2/pim/employees/4/personal-details";
+            $"/web/index.php/api/v2/pim/employees/" +
+            $"{employeeNumber.Value}/personal-details";
 
         // Act
         var response =
@@ -305,7 +343,7 @@ public class ApiTests : PageTest
         // Proveravamo identitet zaposlenog.
         Assert.That(
             data.GetProperty("empNumber").GetInt32(),
-            Is.EqualTo(4)
+            Is.EqualTo(employeeNumber.Value)
         );
 
         Assert.That(

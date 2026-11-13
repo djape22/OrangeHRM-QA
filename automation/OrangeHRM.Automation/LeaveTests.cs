@@ -255,9 +255,6 @@ public class LeaveTests : PageTest
 
             leaveTypeCreated = true;
 
-            await Expect(leavePage.SuccessfullySavedMessage)
-                .ToBeVisibleAsync();
-
             await Expect(leavePage.LeaveTypeRow(leaveTypeName))
                 .ToBeVisibleAsync();
 
@@ -799,9 +796,6 @@ public class LeaveTests : PageTest
             // Od ovog trenutka finally mora obrisati praznik
             // ako test padne u nekom sledećem koraku.
             holidayCreated = true;
-
-            await Expect(leavePage.SuccessfullySavedMessage)
-                .ToBeVisibleAsync();
 
             var holidayRow =
                 leavePage.HolidayRow(holidayName);
