@@ -70,6 +70,14 @@ jobs:
           --configuration Release
           --no-restore
 
+      - name: Install Playwright Chromium
+        shell: pwsh
+        run: >
+          ./automation/OrangeHRM.Automation/bin/Release/net10.0/playwright.ps1
+          install
+          --with-deps
+          chromium
+
       - name: Start OrangeHRM containers
         run: docker compose -f compose.ci.yaml up -d
 
