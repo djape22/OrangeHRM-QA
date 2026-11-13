@@ -19,7 +19,8 @@ await using var browser =
     await playwright.Chromium.LaunchAsync(
         new()
         {
-            Headless = true
+            Headless = true,
+            SlowMo = 0
         }
     );
 
@@ -79,6 +80,8 @@ await EnsureCustomerAsync();
 await EnsureProjectAsync();
 
 await EnsureProjectActivityAsync();
+
+await EnsureApprovedTimesheetAsync();
 
 await EnsureLeavePeriodAsync();
 
@@ -335,6 +338,56 @@ async Task EnsureProjectActivityAsync()
     Console.WriteLine(
         $"Created project activity: " +
         $"{TestSettings.TestProjectActivity}"
+    );
+}
+
+// Kreira i odobrava stalni timesheet potreban Time izveštajima.
+async Task EnsureApprovedTimesheetAsync()
+{
+    const string expectedPeriod =
+        "2026-10-05 to 2026-10-11";
+
+    await timePage.OpenEmployeeTimesheetAsync(
+        TestSettings.TestEmployeeName
+    );
+
+    await timePage.OpenTimesheetPeriodAsync(
+        expectedPeriod
+    );
+
+    // Čekamo da se učita sadržaj izabranog perioda.
+    await timePage.TimesheetStatus("Approved")
+        .Or(timePage.EditTimesheetButton)
+        .Or(timePage.CreateTimesheetButton)
+        .First
+        .WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 30000
+            }
+        );
+
+    // Ne pravimo duplikat ako je timesheet već odobren.
+    if (await timePage.TimesheetStatus("Approved")
+            .IsVisibleAsync())
+    {
+        Console.WriteLine(
+            $"Approved timesheet already exists: {expectedPeriod}"
+        );
+
+        return;
+    }
+
+    await timePage.CreateWeeklyTimesheetAsync(
+        TestSettings.TestProjectName,
+        TestSettings.TestProjectActivity
+    );
+
+    await timePage.SubmitAndApproveTimesheetAsync();
+
+    Console.WriteLine(
+        $"Created approved timesheet: {expectedPeriod} - 40 hours"
     );
 }
 

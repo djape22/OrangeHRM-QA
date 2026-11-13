@@ -256,6 +256,60 @@ public class TimePage
         TimesheetPeriodInput
             .Locator("xpath=preceding::button[1]");
 
+    // Kreira prazan timesheet za trenutno otvoreni period.
+    public ILocator CreateTimesheetButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Create Timesheet", Exact = true }
+        );
+
+    // Otvara uređivanje postojećeg timesheet-a.
+    public ILocator EditTimesheetButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Edit", Exact = true }
+        );
+
+    // Naslov forme za uređivanje timesheet-a.
+    public ILocator EditTimesheetHeading =>
+        _page.GetByRole(
+            AriaRole.Heading,
+            new() { Name = "Edit Timesheet for", Exact = false }
+        );
+
+    // Autocomplete polje za izbor projekta.
+    public ILocator TimesheetProjectInput =>
+        _page.GetByPlaceholder("Type for hints...");
+
+    // Padajuća lista za izbor aktivnosti.
+    public ILocator TimesheetActivityDropdown =>
+        _page.Locator(".oxd-select-text").First;
+
+    // Sedam polja za unos sati, od ponedeljka do nedelje.
+    public ILocator TimesheetHoursInputs =>
+    _page.Locator("input:not([placeholder]):visible");
+
+    // Čuva unete sate.
+    public ILocator TimesheetSaveButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Save", Exact = true }
+        );
+
+    // Šalje timesheet administratoru na odobravanje.
+    public ILocator TimesheetSubmitButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Submit", Exact = true }
+        );
+
+    // Administrator odobrava poslati timesheet.
+    public ILocator TimesheetApproveButton =>
+        _page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Approve", Exact = true }
+        );
+
     // Reports dropdown u gornjoj navigaciji Time modula.
     public ILocator ReportsMenu =>
         _page.Locator(".oxd-topbar-body-nav-tab-item")
@@ -701,6 +755,85 @@ public class TimePage
     public async Task OpenPreviousTimesheetPeriodAsync()
     {
         await PreviousTimesheetPeriodButton.ClickAsync();
+    }
+
+    // Kreira i popunjava radnu nedelju sa ukupno 40 sati.
+    public async Task CreateWeeklyTimesheetAsync(
+        string projectName,
+        string activityName)
+    {
+        // Na praznoj nedelji prvo kreiramo timesheet.
+        if (await CreateTimesheetButton.IsVisibleAsync())
+        {
+            await CreateTimesheetButton.ClickAsync();
+        }
+
+        await EditTimesheetButton.ClickAsync();
+
+        await EditTimesheetHeading.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        // Biramo projekat iz autocomplete liste.
+        await TimesheetProjectInput.FillAsync(projectName);
+
+        await _page.Locator(".oxd-autocomplete-option")
+            .Filter(new() { HasText = projectName })
+            .First
+            .ClickAsync();
+
+        // Biramo aktivnost projekta.
+        await TimesheetActivityDropdown.ClickAsync();
+
+        await _page.GetByRole(
+            AriaRole.Option,
+            new() { Name = activityName, Exact = true }
+        ).ClickAsync();
+
+        // Unosimo po osam sati od ponedeljka do petka.
+        for (var day = 0; day < 5; day++)
+        {
+            await TimesheetHoursInputs.Nth(day).FillAsync("8");
+        }
+
+        await TimesheetSaveButton.ClickAsync();
+
+        // Potvrđujemo da je sačuvano ukupno 40 sati.
+        await TimesheetTotal("40:00").WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+    }
+
+    // Šalje popunjeni timesheet i zatim ga odobrava.
+    public async Task SubmitAndApproveTimesheetAsync()
+    {
+        await TimesheetSubmitButton.ClickAsync();
+
+        await TimesheetApproveButton.WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
+
+        await TimesheetApproveButton.ClickAsync();
+
+        await TimesheetStatus("Approved").WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10000
+            }
+        );
     }
 
     // Otvara Project Reports i generiše izveštaj za izabrani projekat.
