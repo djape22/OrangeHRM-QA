@@ -562,6 +562,22 @@ async Task EnsureTimesheetPeriodAsync()
             new() { Exact = true }
         );
 
+    var projectInfoMenu =
+        page.Locator(".oxd-topbar-body-nav-tab-item")
+            .Filter(new() { HasText = "Project Info" });
+
+    // Čekamo ili početnu formu ili kompletnu Time navigaciju.
+    await defineTimesheetPeriodHeading
+        .Or(projectInfoMenu)
+        .First
+        .WaitForAsync(
+            new()
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 30000
+            }
+        );
+
     if (await defineTimesheetPeriodHeading.IsVisibleAsync())
     {
         // Monday je već podrazumevano izabran.
@@ -581,19 +597,15 @@ async Task EnsureTimesheetPeriodAsync()
         );
     }
 
-    // Nakon čuvanja očekujemo kompletnu Time navigaciju.
-    await page
-        .Locator(".oxd-topbar-body-nav-tab-item")
-        .Filter(new() { HasText = "Project Info" })
-        .WaitForAsync(
-            new()
-            {
-                State = WaitForSelectorState.Visible,
-                Timeout = 10000
-            }
-        );
-}
-// Kreira zaposlenog samo ako Employee ID još ne postoji.
+    // Posle čuvanja čekamo kompletnu Time navigaciju.
+    await projectInfoMenu.WaitForAsync(
+        new()
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 30000
+        }
+    );
+}// Kreira zaposlenog samo ako Employee ID još ne postoji.
 async Task EnsureEmployeeAsync(
     string firstName,
     string middleName,
