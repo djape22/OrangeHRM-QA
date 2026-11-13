@@ -16,7 +16,7 @@ jobs:
   build-and-provision:
     name: Build and provision OrangeHRM
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
 
     env:
       ORANGEHRM_BASE_URL: http://localhost:8081
@@ -94,6 +94,24 @@ jobs:
           --project automation/OrangeHRM.Provisioning/OrangeHRM.Provisioning.csproj
           --configuration Release
           --no-build
+
+      - name: Run all automated tests
+        run: >
+          dotnet test
+          automation/OrangeHRM.Automation/OrangeHRM.Automation.csproj
+          --configuration Release
+          --no-build
+          --logger "trx;LogFileName=orangehrm-tests.trx"
+          --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: orangehrm-test-results
+          path: TestResults
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Display logs on failure
         if: failure()
