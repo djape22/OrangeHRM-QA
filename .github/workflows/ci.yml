@@ -13,10 +13,38 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Restore and build
+  build-and-provision:
+    name: Build and provision OrangeHRM
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+
+    env:
+      ORANGEHRM_BASE_URL: http://localhost:8081
+
+      ORANGEHRM_DB_ROOT_PASSWORD: ${{ secrets.ORANGEHRM_DB_ROOT_PASSWORD }}
+      ORANGEHRM_DB_PASSWORD: ${{ secrets.ORANGEHRM_DB_PASSWORD }}
+
+      ORANGEHRM_ADMIN_USERNAME: qaadmin
+      ORANGEHRM_ADMIN_PASSWORD: ${{ secrets.ORANGEHRM_ADMIN_PASSWORD }}
+
+      ORANGEHRM_ESS_USERNAME: ess.qa01
+      ORANGEHRM_ESS_PASSWORD: ${{ secrets.ORANGEHRM_ESS_PASSWORD }}
+      ORANGEHRM_ESS_EMPLOYEE_NAME: Ana Marija Tester
+
+      ORANGEHRM_TEST_EMPLOYEE_NAME: QA Automation Employee
+      ORANGEHRM_TEST_EMPLOYEE_ID: QA0001
+      ORANGEHRM_TEST_EMPLOYMENT_STATUS: QA Full-Time
+      ORANGEHRM_TEST_SUPERVISOR_NAME: QA Administrator
+      ORANGEHRM_TEST_JOB_TITLE: QA Engineer
+      ORANGEHRM_TEST_SUB_UNIT: QA Department
+
+      ORANGEHRM_TEST_LEAVE_TYPE: QA Annual Leave
+      ORANGEHRM_TEST_LEAVE_ENTITLEMENT_DAYS: "25.00"
+      ORANGEHRM_TEST_LEAVE_DATE: "2026-11-16"
+
+      ORANGEHRM_TEST_CUSTOMER_NAME: QA Test Customer
+      ORANGEHRM_TEST_PROJECT_NAME: OrangeHRM QA Automation
+      ORANGEHRM_TEST_PROJECT_ACTIVITY: Automated Testing
 
     steps:
       - name: Checkout repository
@@ -33,11 +61,36 @@ jobs:
       - name: Restore dependencies
         run: >
           dotnet restore
-          automation/OrangeHRM.Automation/OrangeHRM.Automation.csproj
+          automation/OrangeHRM.Automation/OrangeHRM.Automation.slnx
 
-      - name: Build automation project
+      - name: Build solution
         run: >
           dotnet build
-          automation/OrangeHRM.Automation/OrangeHRM.Automation.csproj
+          automation/OrangeHRM.Automation/OrangeHRM.Automation.slnx
           --configuration Release
           --no-restore
+
+      - name: Start OrangeHRM containers
+        run: docker compose -f compose.ci.yaml up -d
+
+      - name: Display container status
+        run: docker compose -f compose.ci.yaml ps
+
+      - name: Install OrangeHRM
+        shell: pwsh
+        run: ./scripts/install-orangehrm-ci.ps1
+
+      - name: Provision test data
+        run: >
+          dotnet run
+          --project automation/OrangeHRM.Provisioning/OrangeHRM.Provisioning.csproj
+          --configuration Release
+          --no-build
+
+      - name: Display logs on failure
+        if: failure()
+        run: docker compose -f compose.ci.yaml logs --no-color
+
+      - name: Stop containers
+        if: always()
+        run: docker compose -f compose.ci.yaml down -v
