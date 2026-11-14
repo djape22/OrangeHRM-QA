@@ -13,8 +13,8 @@ backups/
 **/obj/
 
 # Rezultati automatizovanih testova
-TestResults/
-test-results/
-playwright-report/
+/TestResults/
+/test-results/
+/playwright-report/
 *.trx
 *.log
