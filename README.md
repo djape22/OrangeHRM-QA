@@ -102,7 +102,101 @@ The complete suite passes in a clean GitHub Actions environment.
 
 ## Running Locally
 
-Start OrangeHRM:
+Run all commands from the repository root.
+
+### Prerequisites
+
+- Docker Desktop is running.
+- .NET 10 SDK is installed.
+- Local configuration required by `TestSettings` is available.
+- The local OrangeHRM installation is completed.
+- Test accounts and credentials match the local configuration.
+
+### Start OrangeHRM
 
 ```powershell
 docker compose up -d
+docker compose ps
+```
+
+Open http://localhost:8080 and verify that the login page is available.
+
+Starting the containers does not complete the initial OrangeHRM
+installation automatically.
+
+### Restore and Build
+
+```powershell
+dotnet restore .\automation\OrangeHRM.Automation\OrangeHRM.Automation.slnx
+dotnet build .\automation\OrangeHRM.Automation\OrangeHRM.Automation.slnx --configuration Release --no-restore
+```
+
+### Install Playwright Chromium
+
+Run on first setup and after updating Playwright:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\automation\OrangeHRM.Automation\bin\Release\net10.0\playwright.ps1 install chromium
+```
+
+### Provision Test Data
+
+Verify that the local configuration points to http://localhost:8080,
+then run:
+
+```powershell
+dotnet run --project .\automation\OrangeHRM.Provisioning\OrangeHRM.Provisioning.csproj --configuration Release
+```
+
+Provisioning checks for existing records before creating the required
+test data and updates selected employee settings when needed.
+
+### Run All Automated Tests
+
+After a successful Release build and provisioning:
+
+```powershell
+dotnet test .\automation\OrangeHRM.Automation\OrangeHRM.Automation.csproj --configuration Release --no-build --logger "trx;LogFileName=orangehrm-tests.trx" --results-directory .\TestResults
+```
+
+The TRX report is saved in `TestResults`.
+
+If the source code changes, rebuild before using `--no-build`.
+
+### Stop the Local Environment
+
+Stop containers while preserving local database data:
+
+```powershell
+docker compose stop
+```
+
+## Test Data Dates
+
+The provisioning code uses the fixed timesheet period
+October 5–11, 2026. The CI configuration sets the test leave date
+to November 16, 2026.
+
+Before future executions, verify that these dates remain suitable
+for the tested scenarios.
+
+## Documentation and Evidence
+
+- [Demonstration guide — Serbian](docs/demo-guide.md)
+- [Project commands](docs/commands.md)
+- [Test evidence index](evidence/README.md)
+- [GitHub Actions executions](https://github.com/djape22/OrangeHRM-QA/actions)
+
+The documented final execution contains 115 passed tests,
+0 failed tests and 0 skipped tests.
+
+This result applies to the covered scenarios and recorded execution.
+It does not guarantee the absence of other application defects.
+
+## CI Scope
+
+The GitHub Actions workflow performs automated environment setup,
+application installation, test-data provisioning and test execution.
+
+It implements continuous integration and automated testing.
+Production deployment is not included.
