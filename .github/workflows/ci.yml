@@ -50,6 +50,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Prepare future leave date
+        shell: pwsh
+        run: |
+          $today = (Get-Date).ToUniversalTime().Date
+          $leaveDate = $today.AddDays(7)
+
+          while ($leaveDate.DayOfWeek -in @(
+            [DayOfWeek]::Saturday,
+            [DayOfWeek]::Sunday
+          )) {
+            $leaveDate = $leaveDate.AddDays(1)
+          }
+
+          if ($leaveDate.Year -ne $today.Year) {
+            throw "Testni datum prelazi u sledeću godinu. Potrebno je pripremiti entitlement za tu godinu."
+          }
+
+          $formattedDate = $leaveDate.ToString("yyyy-MM-dd")
+          "ORANGEHRM_TEST_LEAVE_DATE=$formattedDate" |
+            Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+          Write-Host "Leave test date: $formattedDate"
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
