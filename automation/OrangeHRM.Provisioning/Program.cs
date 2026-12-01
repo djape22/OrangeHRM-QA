@@ -88,13 +88,12 @@ await EnsureLeavePeriodAsync();
 // Kreiramo osnovne Leave podatke.
 await EnsureLeaveTypeAsync();
 
-await EnsureLeaveEntitlementAsync(
-    TestSettings.TestEmployeeName
-);
-
-await EnsureLeaveEntitlementAsync(
-    TestSettings.EssEmployeeName
-);
+// Tekuća godina pokriva postojeće provere, a naredna prelazak godine.
+foreach (var year in TestSettings.Calendar.EntitlementYears)
+{
+    await EnsureLeaveEntitlementAsync(TestSettings.TestEmployeeName, year);
+    await EnsureLeaveEntitlementAsync(TestSettings.EssEmployeeName, year);
+}
 
 // Otvaramo Claim modul pre korišćenja Configuration menija.
 await claimPage.OpenAsync();
@@ -344,8 +343,7 @@ async Task EnsureProjectActivityAsync()
 // Kreira i odobrava stalni timesheet potreban Time izveštajima.
 async Task EnsureApprovedTimesheetAsync()
 {
-    const string expectedPeriod =
-        "2026-10-05 to 2026-10-11";
+    var expectedPeriod = TestSettings.Calendar.TimesheetPeriod;
 
     await timePage.OpenEmployeeTimesheetAsync(
         TestSettings.TestEmployeeName
@@ -483,13 +481,14 @@ async Task EnsureLeaveTypeAsync()
 }
 
 // Dodeljuje dane odsustva samo ako entitlement jos ne postoji.
-async Task EnsureLeaveEntitlementAsync(string employeeName)
+async Task EnsureLeaveEntitlementAsync(string employeeName, int year)
 {
     await leavePage.OpenEmployeeEntitlementsAsync();
 
     await leavePage.SearchEmployeeEntitlementsAsync(
         employeeName,
-        TestSettings.TestLeaveType
+        TestSettings.TestLeaveType,
+        year
     );
 
     if (await RecordExistsAsync(
@@ -499,7 +498,7 @@ async Task EnsureLeaveEntitlementAsync(string employeeName)
         ))
     {
         Console.WriteLine(
-            $"Leave entitlement already exists: {employeeName}"
+            $"Leave entitlement already exists: {employeeName} - {year}"
         );
 
         return;
@@ -510,7 +509,8 @@ async Task EnsureLeaveEntitlementAsync(string employeeName)
     await leavePage.CreateEntitlementAsync(
         employeeName,
         TestSettings.TestLeaveType,
-        TestSettings.TestLeaveEntitlementDays
+        TestSettings.TestLeaveEntitlementDays,
+        year
     );
 
     // Proveravamo stvarno stanje umesto kratkotrajne toast poruke.
@@ -518,7 +518,8 @@ async Task EnsureLeaveEntitlementAsync(string employeeName)
 
     await leavePage.SearchEmployeeEntitlementsAsync(
         employeeName,
-        TestSettings.TestLeaveType
+        TestSettings.TestLeaveType,
+        year
     );
 
     await leavePage.TotalEntitlement(

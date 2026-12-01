@@ -1,4 +1,6 @@
 ﻿using Microsoft.Playwright;
+using OrangeHRM.Automation.Configuration;
+using System.Text.RegularExpressions;
 
 namespace OrangeHRM.Automation.Pages;
 
@@ -511,7 +513,8 @@ public class LeavePage
     public async Task CreateEntitlementAsync(
         string employeeName,
         string leaveType,
-        string days)
+        string days,
+        int? year = null)
     {
         await EntitlementEmployeeNameInput.FillAsync(employeeName);
 
@@ -527,6 +530,7 @@ public class LeavePage
             new() { Name = leaveType, Exact = true }
         ).ClickAsync();
 
+        if (year.HasValue) await SelectEntitlementYearAsync(year.Value);
         await EntitlementDaysInput.FillAsync(days);
         await SaveButton.ClickAsync();
 
@@ -591,7 +595,8 @@ public class LeavePage
     // Pretražuje entitlement određenog zaposlenog i Leave Type-a.
     public async Task SearchEmployeeEntitlementsAsync(
         string employeeName,
-        string leaveType)
+        string leaveType,
+        int? year = null)
     {
         // Unosimo zaposlenog i biramo ga iz autocomplete liste.
         await EntitlementEmployeeNameInput.FillAsync(employeeName);
@@ -609,8 +614,27 @@ public class LeavePage
             new() { Name = leaveType, Exact = true }
         ).ClickAsync();
 
+        if (year.HasValue) await SelectEntitlementYearAsync(year.Value);
         // Pokrećemo pretragu.
-        await EntitlementSearchButton.ClickAsync();
+        var response = await _page.RunAndWaitForResponseAsync(
+            () => EntitlementSearchButton.ClickAsync(),
+            response => response.Request.Method == "GET" &&
+                new Uri(response.Url).AbsolutePath.EndsWith("/leave/leave-entitlements"));
+        if (!response.Ok)
+            throw new InvalidOperationException($"Pretraga entitlement-a nije uspela: HTTP {response.Status}.");
+        await response.FinishedAsync();
+        await Microsoft.Playwright.Assertions.Expect(
+            _page.Locator(".oxd-loading-spinner:visible")).ToHaveCountAsync(0);
+    }
+
+    // Godišnji period January 01 - December 31, koji priprema provisioning.
+    private async Task SelectEntitlementYearAsync(int year)
+    {
+        await _page.Locator(".oxd-input-group")
+            .Filter(new() { HasText = "Leave Period" })
+            .Locator(".oxd-select-text").ClickAsync();
+        await _page.GetByRole(AriaRole.Option,
+            new() { NameRegex = new Regex($@"\b{year}\b") }).ClickAsync();
     }
 
     // Otvara Assign Leave formu iz gornjeg menija.
@@ -768,6 +792,10 @@ public class LeavePage
     public async Task OpenMyLeaveAsync()
     {
         await MyLeaveLink.ClickAsync();
+        // Podrazumevani filter tekuće godine skriva januarski zahtev u decembru.
+        await ReplaceDateAsync(FromDateInput, TestSettings.Calendar.LeaveFilterFrom);
+        await ReplaceDateAsync(ToDateInput, TestSettings.Calendar.LeaveFilterTo);
+        await LeaveListSearchButton.ClickAsync();
     }
 
     // Administrator odobrava zahtev pronađen preko jedinstvenog komentara.

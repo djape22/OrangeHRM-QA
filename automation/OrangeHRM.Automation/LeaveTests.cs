@@ -362,8 +362,8 @@ public class LeaveTests : PageTest
 
         // Završni datum namerno postavljamo pre početnog datuma.
         await leavePage.EnterAssignLeaveDatesAsync(
-            "2026-10-20",
-            "2026-10-19"
+            TestCalendar.Iso(TestSettings.Calendar.LeaveDate.AddDays(1)),
+            TestSettings.TestLeaveDate
         );
 
         // OrangeHRM treba da odbije neispravan redosled datuma.
@@ -678,7 +678,7 @@ public class LeaveTests : PageTest
 
         // Koristimo poseban radni dan da se ne meša
         // sa testom celodnevnog odsustva.
-        var halfDayDate = "2026-10-20";
+        var halfDayDate = TestSettings.TestHalfDayLeaveDate;
 
         var leaveRequestCreated = false;
 
@@ -769,7 +769,7 @@ public class LeaveTests : PageTest
             .ToUpperInvariant();
 
         var holidayName = $"QA Holiday {uniqueCode}";
-        var holidayDate = "2026-12-29";
+        var holidayDate = TestSettings.Calendar.HolidayDate;
         var holidayCreated = false;
 
         try

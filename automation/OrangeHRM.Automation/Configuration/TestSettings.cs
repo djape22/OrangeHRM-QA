@@ -8,7 +8,22 @@ public static class TestSettings
             .NoClobber()
             .TraversePath()
             .Load();
+
+        var runDateText = Environment.GetEnvironmentVariable("ORANGEHRM_TEST_RUN_DATE");
+        var runDate = string.IsNullOrWhiteSpace(runDateText)
+            ? DateOnly.FromDateTime(DateTime.UtcNow)
+            : TestCalendar.Parse(runDateText, "ORANGEHRM_TEST_RUN_DATE");
+        Calendar = new TestCalendar(runDate,
+            Environment.GetEnvironmentVariable("ORANGEHRM_TEST_LEAVE_DATE"));
+        Console.WriteLine($"Leave test date: {TestLeaveDate}");
+        Console.WriteLine($"Half-day leave test date: {TestHalfDayLeaveDate}");
+        Console.WriteLine($"Timesheet test period: {Calendar.TimesheetPeriod}");
     }
+
+    public static TestCalendar Calendar { get; }
+
+    public static string TestHalfDayLeaveDate =>
+        TestCalendar.Iso(Calendar.HalfDayLeaveDate);
 
     // Trajni testni kupac za Time modul.
     public static string TestCustomerName =>
@@ -54,7 +69,7 @@ public static class TestSettings
 
     // Datum koji koristimo za automatizovano dodeljivanje odsustva.
     public static string TestLeaveDate =>
-        GetRequired("ORANGEHRM_TEST_LEAVE_DATE");
+        TestCalendar.Iso(Calendar.LeaveDate);
 
     // Korisničko ime ESS zaposlenog koji podnosi zahtev.
     public static string EssUsername =>

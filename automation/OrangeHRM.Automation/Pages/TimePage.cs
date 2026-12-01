@@ -1,4 +1,5 @@
 ﻿using Microsoft.Playwright;
+using OrangeHRM.Automation.Configuration;
 
 namespace OrangeHRM.Automation.Pages;
 
@@ -854,7 +855,8 @@ public class TimePage
             .Filter(new() { HasText = projectName })
             .ClickAsync();
 
-        // Generišemo izveštaj.
+        // Ne sabiramo stare nedelje iz trajnog lokalnog volumena.
+        await SetReportPeriodAsync();
         await ProjectReportViewButton.ClickAsync();
     }
 
@@ -906,8 +908,24 @@ public class TimePage
             await ApprovedTimesheetsOnlySwitch.ClickAsync();
         }
 
-        // Generišemo izveštaj.
+        await SetReportPeriodAsync();
         await EmployeeReportViewButton.ClickAsync();
+    }
+
+    private async Task SetReportPeriodAsync()
+    {
+        var dates = _page.Locator(".oxd-date-input input");
+        await ReplaceReportDateAsync(dates.Nth(0), TestCalendar.Iso(TestSettings.Calendar.TimesheetStart));
+        await ReplaceReportDateAsync(dates.Nth(1), TestCalendar.Iso(TestSettings.Calendar.TimesheetEnd));
+    }
+
+    private static async Task ReplaceReportDateAsync(ILocator input, string value)
+    {
+        await input.ClickAsync();
+        await input.PressAsync("Control+A");
+        await input.PressAsync("Backspace");
+        await input.FillAsync(value);
+        await input.PressAsync("Tab");
     }
 
     // Otvara Attendance Summary, postavlja zaposlenog i period,
@@ -973,7 +991,7 @@ public class TimePage
         int maximumAttempts = 20)
     {
         for (var attempt = 0;
-             attempt < maximumAttempts;
+             attempt <= maximumAttempts;
              attempt++)
         {
             var currentPeriod =
@@ -985,6 +1003,7 @@ public class TimePage
                 return;
             }
 
+            if (attempt == maximumAttempts) break;
             // Otvaramo prethodnu nedelju.
             await OpenPreviousTimesheetPeriodAsync();
 
